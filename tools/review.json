@@ -1,0 +1,19 @@
+{
+  "brief": {
+    "digest": "5d5bc05640a448383e1a70c51695bd7334f992093badce50fbffa9208d436e72",
+    "ids": [
+      "REQ-01",
+      "REQ-02",
+      "REQ-03",
+      "REQ-04"
+    ]
+  },
+  "studio": {
+    "digest": "7e308dc230843d4059a5a31420fbd3ee4d5b80efed14c6b90f50004820108385",
+    "ids": [
+      "REQ-01",
+      "REQ-02",
+      "REQ-03"
+    ]
+  }
+}

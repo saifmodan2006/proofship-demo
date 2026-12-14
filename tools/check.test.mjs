@@ -77,3 +77,57 @@ test("MCP round trip with evidence and manual fallback", async () => {
     await c.close();
   }
 });
+import { compile } from "../src/approval.ts";
+import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+test("plans require a current decision and reject inferred, modified and embedded commands", () => {
+  const history = [
+    { id: first.id, approved: true, at: "2026-12-14T09:00:00Z" },
+  ];
+  assert.equal(compile({ doc: document, history }).length, 1);
+  assert.equal(compile({ doc: document, history: [] }).length, 0);
+  assert.equal(
+    compile({
+      doc: document,
+      history: [...history, { ...history[0], approved: false }],
+    }).length,
+    0,
+  );
+  for (const event of [
+    { id: "REQ-99" },
+    { script: "js" },
+    { approved: "true" },
+  ])
+    assert.throws(() =>
+      compile({ doc: document, history: [{ ...history[0], ...event }] }),
+    );
+  for (const patch of [
+    { inferred: true },
+    { criterion: "Run arbitrary code" },
+    { scope: "Ambiguous requirement" },
+  ])
+    assert.equal(
+      compile({
+        doc: { ...document, requirements: [{ ...first, ...patch }] },
+        history,
+      }).length,
+      0,
+    );
+});
+test("recording hashes, timestamps and reviewed studio output match", () => {
+  for (const name of ["studio-media", "studio-transcript", "brief-media"]) {
+    const receipt = JSON.parse(readFileSync("public/" + name + ".json"));
+    const source = name.split("-")[0];
+    assert.equal(
+      createHash("sha256")
+        .update(readFileSync("public/" + source + ".mp4"))
+        .digest("hex"),
+      receipt.videoSHA256,
+    );
+    assert.ok(receipt.calls.includes("generate_acceptance_tests"));
+    const parsed = brief.parse(receipt.output);
+    if (name === "studio-media")
+      assert.deepEqual(parsed, JSON.parse(readFileSync("public/studio.json")));
+    parsed.requirements.forEach((item, i) => assert.equal(item.second, i * 7));
+  }
+});

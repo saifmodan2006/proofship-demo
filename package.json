@@ -7,7 +7,10 @@
     "build": "node tools/build.mjs",
     "verify": "node tools/verify.mjs",
     "mcp": "node tools/mcp.mjs",
-    "smoke": "node tools/smoke.mjs"
+    "smoke": "node tools/smoke.mjs",
+    "connect": "node tools/connect.mjs",
+    "analyze": "node tools/analyze.mjs",
+    "verify:local": "node tools/verify.mjs --local"
   },
   "keywords": [],
   "author": "",

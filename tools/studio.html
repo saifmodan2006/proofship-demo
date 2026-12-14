@@ -1,0 +1,16 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Kiln · Workshop booking</title>
+<style>*{box-sizing:border-box}body{margin:0;color:#2c2119;background:#f7f2e8;font:16px Arial}main{max-width:480px;padding:26px;margin:auto}header{font:bold 17px monospace;letter-spacing:.2em}section{margin:25px 0;border:1px solid #e4d3c4;padding:22px;background:white}h1{font:38px Georgia;line-height:1.04;margin:0 0 16px}small{font-size:14px;color:#7e4328}input,button{width:100%;font:inherit;padding:12px;margin:8px 0 14px;border:1px solid #927e71;background:white}button{background:#94402b;color:white;border:none;cursor:pointer}#cancel{background:#402d22}p{margin:0;min-height:28px;font-weight:600}footer{font:13px monospace}label{display:block}output{display:block;font-size:14px;margin-bottom:8px;color:#6b3827}</style>
+<main><header>◒ KILN STUDIO</header><section><h1>Wheel throwing</h1><small>Sunday · 10 am · 3 seats left</small><hr>
+<label id="count">Seats<input id="seats" type="number" value="1"></label>
+<label id="contact">Email address<input id="email" value="demo@example.com"></label>
+<button id="reserve">Reserve seats</button><p role="status" id="statusText"></p><output id="total">Active bookings: 0</output><button id="cancel" disabled>Cancel booking</button></section><footer>Practice studio · No payment or email</footer></main>
+<script>
+const fixed=FIXED;
+const show=(message,booked)=>{statusText.textContent=message;total.textContent='Active bookings: '+Number(booked);cancel.disabled=!booked}
+reserve.onclick=()=>{
+ if(fixed&&Number(seats.value)>3)return show('Only 3 seats left',false)
+ if(!email.value.trim())return show('Email required',false)
+ show('Reservation confirmed',true)
+}
+cancel.onclick=()=>show('Booking cancelled',!fixed)
+</script></html>

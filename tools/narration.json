@@ -1,0 +1,14 @@
+[
+  [
+    "Please block this and show me the limit instead of confirming."
+  ],
+  [
+    "An empty email must show an error and create no booking."
+  ],
+  [
+    "When I cancel my booking, the active count should go back to zero."
+  ],
+  [
+    "One more thing outside the agreement. Can we add a waiting list?"
+  ]
+]

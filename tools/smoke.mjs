@@ -1,7 +1,8 @@
 import { chromium } from "playwright";
 import { createServer } from "node:http";
-import { readFile } from "node:fs/promises";
+import { readFile, mkdir } from "node:fs/promises";
 import assert from "node:assert/strict";
+await mkdir(".local", { recursive: true });
 const server = createServer(async (req, res) => {
   try {
     const file = req.url === "/" ? "index.html" : req.url.slice(1);
@@ -47,7 +48,9 @@ const server = createServer(async (req, res) => {
 });
 await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
 const browser = await chromium.launch(
-  process.platform === "win32" || process.env.PROOFSHIP_CHROME === "1" ? { channel: "chrome" } : {},
+  process.platform === "win32" || process.env.PROOFSHIP_CHROME === "1"
+    ? { channel: "chrome" }
+    : {},
 );
 try {
   const errors = [];
@@ -83,9 +86,22 @@ try {
   await page.getByText("Outside the agreement").waitFor();
   const click = (name) =>
     page.getByRole("button", { name, exact: true }).click();
+  await click("Kiln Studio");
+  await verifyTime(0.25);
+  await page.locator(".shot img").last().waitFor();
+  assert.equal(await page.locator(".row").count(), 4);
+  await page.locator(".row").nth(2).click();
+  await verifyTime(14.25);
+  await click("Fieldwork checkout");
   for (const width of [375, 768, 1280]) {
     await page.setViewportSize({ width, height: 850 });
-    for (const tab of ["Report", "Agent tools", "↑ Import JSON", "Timeline"]) {
+    for (const tab of [
+      "Report",
+      "AI analysis",
+      "Agent tools",
+      "↑ Import JSON",
+      "Timeline",
+    ]) {
       await click(tab);
       assert.ok(
         await page.evaluate(
@@ -110,6 +126,34 @@ try {
   page.once("dialog", (d) => d.accept());
   await click("Delete local brief");
   await page.locator(".shot").last().waitFor();
+  await click("AI analysis");
+  await click("Studio media");
+  await click("Review as new import");
+  await click("Validate and save");
+  await click("Approve proposal");
+  await click("Reopen proposal");
+  await click("Approve proposal");
+  await click("Report");
+  const [planFile] = await Promise.all([
+    page.waitForEvent("download"),
+    click("Export plan"),
+  ]);
+  await planFile.saveAs(".local/smoke-plan.json");
+  const packet = JSON.parse(await readFile(".local/smoke-plan.json", "utf8"));
+  assert.deepEqual(
+    packet.history.map((h) => h.approved),
+    [true, false, true],
+  );
+  assert.equal(packet.doc.requirements[0].check, "capacity");
+  const [json] = await Promise.all([
+    page.waitForEvent("download"),
+    click("Export report"),
+  ]);
+  assert.deepEqual(
+    JSON.parse(await readFile(await json.path(), "utf8")).evidence,
+    [],
+  );
+  assert.equal(await page.locator("img:not([alt])").count(), 0);
   assert.deepEqual(errors, []);
   console.log(
     "Playback interface, provenance, viewports, rejection, IndexedDB approval, reload and removal passed",
@@ -118,4 +162,3 @@ try {
   await browser.close();
   server.close();
 }
-

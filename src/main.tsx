@@ -1,3 +1,5 @@
+import { Introduction, Process, Lab, ReportDetails } from "./launch";
+import { record } from "./approval.ts";
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -81,7 +83,33 @@ function Proof({ r }: { r: Result }) {
     </article>
   );
 }
-function App({ demo, log }: { demo: Brief; log: Evidence }) {
+function App({
+  demo,
+  log,
+  studio,
+  studioLog,
+  receipts,
+}: {
+  demo: Brief;
+  log: Evidence;
+  studio: Brief;
+  studioLog: Evidence;
+  receipts: React.ComponentProps<typeof Lab>["receipts"];
+}) {
+  const [target, pick] = useState("brief"),
+    [intro, cover] = useState(true);
+  const isStudio = target === "studio";
+  if (isStudio) {
+    demo = studio;
+    log = studioLog;
+  }
+  function start(name: string) {
+    pick(name);
+    cover(false);
+    open(false, name === "studio" ? 0 : 1);
+    window.scrollTo(0, 0);
+  }
+
   const [saved, save] = useState<Workspace>(),
     [local, mode] = useState(false),
     [index, select] = useState(1),
@@ -94,7 +122,13 @@ function App({ demo, log }: { demo: Brief; log: Evidence }) {
   useEffect(() => {
     workspace("get")
       .then((v) => {
-        if (v) save({ ...v, doc: brief.parse(v.doc) });
+        if (v)
+          save({
+            ...v,
+            doc: brief.parse(v.doc),
+            history: v.history || [],
+            approved: v.history ? v.approved : [],
+          });
       })
       .catch(() =>
         warn("Browser storage unavailable. Demo playback still works."),
@@ -127,6 +161,7 @@ function App({ demo, log }: { demo: Brief; log: Evidence }) {
     seek();
   }, [item, pane, media, local]);
   function open(isLocal: boolean, n = 0) {
+    cover(false);
     warn("");
     mode(isLocal);
     select(n);
@@ -152,7 +187,7 @@ function App({ demo, log }: { demo: Brief; log: Evidence }) {
       }
       if (saved && !confirm("Replace the saved local brief and its decisions?"))
         return;
-      if (await persist({ doc: parsed.data, approved: [] })) {
+      if (await persist({ doc: parsed.data, approved: [], history: [] })) {
         attach("");
         text("");
         open(true);
@@ -166,17 +201,26 @@ function App({ demo, log }: { demo: Brief; log: Evidence }) {
     <>
       <header>
         <div className="wrap between">
-          <div className="brand">
+          <button
+            className="brand"
+            aria-label="ProofShip home"
+            onClick={() => {
+              start("brief");
+              cover(true);
+            }}
+          >
             <img src="./mark.svg" alt="" />
-            ProofShip <span>LAB</span>
-          </div>
+            ProofShip <span>AI</span>
+          </button>
           <nav>
-            {["Timeline", "Report", "Agent tools"].map((t) => (
+            {["Timeline", "AI analysis", "Report", "Agent tools"].map((t) => (
               <button
                 key={t}
                 aria-pressed={pane === t}
                 onClick={() => {
+                  cover(false);
                   show(t);
+                  window.scrollTo(0, 0);
                   warn("");
                 }}
               >
@@ -187,6 +231,7 @@ function App({ demo, log }: { demo: Brief; log: Evidence }) {
           <button
             className="primary"
             onClick={() => {
+              cover(false);
               show("Import");
               warn("");
             }}
@@ -196,12 +241,31 @@ function App({ demo, log }: { demo: Brief; log: Evidence }) {
         </div>
       </header>
       <main className="wrap">
+        {intro && (
+          <>
+            <Introduction start={start} />
+            <Process />
+          </>
+        )}
+        {["Timeline", "Report"].includes(pane) && !local && (
+          <div className="actions switch">
+            <button aria-pressed={!isStudio} onClick={() => start("brief")}>
+              Fieldwork checkout
+            </button>
+            <button aria-pressed={isStudio} onClick={() => start("studio")}>
+              Kiln Studio
+            </button>
+          </div>
+        )}
+
         <div className="between top">
           <div>
             <div className="kicker">
               {local
                 ? "IndexedDB · Local review"
-                : "Synthetic demo / Fieldwork store"}
+                : isStudio
+                  ? "Synthetic demo / GPT-6.3 Astra + MCP"
+                  : "Synthetic demo / Reviewed fixture"}
             </div>
             <h1>
               {pane === "Timeline"
@@ -210,7 +274,9 @@ function App({ demo, log }: { demo: Brief; log: Evidence }) {
                   ? "Import requirements"
                   : pane === "Report"
                     ? "Delivery report"
-                    : "Agent tools"}
+                    : pane === "AI analysis"
+                      ? "Astra analysis"
+                      : "Agent tools"}
             </h1>
           </div>
           <div className="actions">
@@ -233,7 +299,16 @@ function App({ demo, log }: { demo: Brief; log: Evidence }) {
             {error}
           </p>
         )}
-        {pane === "Import" ? (
+        {pane === "AI analysis" ? (
+          <Lab
+            receipts={receipts}
+            load={(b) => {
+              text(JSON.stringify(b, null, 2));
+              show("Import");
+              window.scrollTo(0, 0);
+            }}
+          />
+        ) : pane === "Import" ? (
           <section className="box padded narrow">
             <h2>Bring a brief from your agent</h2>
             <p>
@@ -291,10 +366,15 @@ function App({ demo, log }: { demo: Brief; log: Evidence }) {
             </p>
             <pre>
               git clone {repo}.git{"\n"}cd proofship-demo{"\n"}npm ci --omit=dev
-              --ignore-scripts{"\n"}codex mcp add proofship -- node
-              "/absolute/path/to/proofship-demo/tools/mcp.mjs"
+              --ignore-scripts{"\n"}npm run connect
             </pre>
             <h3>01 · Draft a brief</h3>
+            <p>
+              Node 24 and a ChatGPT-authenticated Codex client are needed for
+              extraction. Run <code>npm run analyze -- studio media</code> with
+              FFmpeg to reproduce the audio and frame pass. This uses your plan.
+              The public demo needs no local setup.
+            </p>
             <p>
               Invoke <code>$proofship-intake</code> with a redacted transcript.
               Copy the returned document into Import JSON. Review each proposed
@@ -312,6 +392,16 @@ function App({ demo, log }: { demo: Brief; log: Evidence }) {
           <section className="box padded">
             <div className="between">
               <h2>{doc.project}</h2>
+              <button onClick={() => window.print()}>Print / PDF</button>
+              {local && saved && (
+                <button
+                  onClick={() =>
+                    download("approved", { doc, history: saved.history })
+                  }
+                >
+                  Export plan
+                </button>
+              )}
               <button
                 onClick={() =>
                   download(
@@ -331,7 +421,7 @@ function App({ demo, log }: { demo: Brief; log: Evidence }) {
             </div>
             <p>
               {local
-                ? "Local plans only. No tests executed for these requirements."
+                ? "Local plans only. No tests executed here. To verify, save the plan as .local/approved.json and run npm run verify:local from your checkout."
                 : "Recorded Playwright results · Chromium " +
                   log.browser +
                   " · " +
@@ -362,7 +452,10 @@ function App({ demo, log }: { demo: Brief; log: Evidence }) {
             ))}
             {!local && (
               <p>
-                <a href="./evidence.json" download>
+                <a
+                  href={isStudio ? "./studio-evidence.json" : "./evidence.json"}
+                  download
+                >
                   Download run manifest
                 </a>{" "}
                 ·{" "}
@@ -371,6 +464,7 @@ function App({ demo, log }: { demo: Brief; log: Evidence }) {
                 </a>
               </p>
             )}
+            <ReportDetails doc={doc} log={log} local={local} saved={saved} />
           </section>
         ) : (
           <>
@@ -443,7 +537,13 @@ function App({ demo, log }: { demo: Brief; log: Evidence }) {
               <section className="box">
                 <div className="caption between">
                   Client recording{" "}
-                  <small>{local ? "Session only" : "Synthetic · 00:35"}</small>
+                  <small>
+                    {local
+                      ? "Session only"
+                      : isStudio
+                        ? "Synthetic · 00:28"
+                        : "Synthetic · 00:35"}
+                  </small>
                 </div>
                 {local && (
                   <label className="attach">
@@ -460,7 +560,7 @@ function App({ demo, log }: { demo: Brief; log: Evidence }) {
                 )}
                 {(!local || media) && (
                   <video
-                    key={local ? media : "demo"}
+                    key={local ? media : target}
                     ref={video}
                     controls
                     playsInline
@@ -470,14 +570,19 @@ function App({ demo, log }: { demo: Brief; log: Evidence }) {
                   >
                     {!local && (
                       <>
-                        <source src="./brief.webm" type="video/webm" />
-                        <source src="./brief.mp4" type="video/mp4" />
+                        {!isStudio && (
+                          <source src="./brief.webm" type="video/webm" />
+                        )}
+                        <source
+                          src={isStudio ? "./studio.mp4" : "./brief.mp4"}
+                          type="video/mp4"
+                        />
                       </>
                     )}
                     {!local && (
                       <track
                         kind="captions"
-                        src="./brief.vtt"
+                        src={isStudio ? "./studio.vtt" : "./brief.vtt"}
                         label="English"
                         srcLang="en"
                       />
@@ -523,7 +628,9 @@ function App({ demo, log }: { demo: Brief; log: Evidence }) {
                     <p>
                       {local
                         ? "Suggested operation · " + plan(item).operation
-                        : "The shipping notification was added after checkout scope was agreed. Clarify the channel, trigger and budget before approval."}
+                        : isStudio
+                          ? "The waitlist is new work. Confirm its rules before testing."
+                          : "The shipping notification was added after checkout scope was agreed. Clarify the channel, trigger and budget before approval."}
                     </p>
                     {local && saved && (
                       <>
@@ -536,6 +643,12 @@ function App({ demo, log }: { demo: Brief; log: Evidence }) {
                           onClick={() =>
                             persist({
                               ...saved,
+                              history: record(
+                                saved.doc,
+                                saved.history || [],
+                                item.id,
+                                !approved,
+                              ),
                               approved: approved
                                 ? saved.approved.filter((id) => id !== item.id)
                                 : [...saved.approved, item.id],
@@ -568,11 +681,27 @@ function App({ demo, log }: { demo: Brief; log: Evidence }) {
 const root = createRoot(document.getElementById("root")!);
 root.render(<p>Loading evidence…</p>);
 Promise.all(
-  ["brief", "evidence"].map((n) =>
-    fetch("./" + n + ".json").then((r) => r.json()),
-  ),
+  [
+    "brief",
+    "evidence",
+    "studio",
+    "studio-evidence",
+    "studio-transcript",
+    "studio-media",
+    "brief-media",
+  ].map((n) => fetch("./" + n + ".json").then((r) => r.json())),
 )
-  .then(([d, e]) => root.render(<App demo={brief.parse(d)} log={e} />))
+  .then(([d, e, s, l, ...receipts]) =>
+    root.render(
+      <App
+        demo={brief.parse(d)}
+        log={e}
+        studio={brief.parse(s)}
+        studioLog={l}
+        receipts={receipts}
+      />,
+    ),
+  )
   .catch(() =>
     root.render(<p role="alert">Could not load the demo. Refresh to retry.</p>),
   );

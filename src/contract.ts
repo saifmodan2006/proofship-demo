@@ -16,6 +16,18 @@ export const checks = {
     title: "Order confirmation",
     expected: "Display confirmation after the first submission.",
   },
+  capacity: {
+    title: "Seat limit",
+    expected: "Reject five seats when only three remain and display the limit.",
+  },
+  requiredEmail: {
+    title: "Email validation",
+    expected: "Show an error and create no booking for an empty email.",
+  },
+  cancellation: {
+    title: "Cancel reservation",
+    expected: "Cancelling a reservation returns the active count to zero.",
+  },
   manual: { title: "Manual review", expected: "Review with the client." },
 };
 export const scopes = [
@@ -32,7 +44,16 @@ export const requirement = z.strictObject({
   quote: z.string().trim().min(1).max(700),
   second: z.number().int().min(0).max(86400),
   scope: z.enum(scopes),
-  check: z.enum(["mobile", "coupon", "duplicate", "confirmation", "manual"]),
+  check: z.enum([
+    "mobile",
+    "coupon",
+    "duplicate",
+    "confirmation",
+    "capacity",
+    "requiredEmail",
+    "cancellation",
+    "manual",
+  ]),
   criterion: z.string().trim().min(1).max(500),
   inferred: z.boolean(),
 });
@@ -58,7 +79,11 @@ export function plan(r: Item) {
     id: r.id,
     operation: executable ? r.check : "manual",
     expected: r.criterion,
-    target: "Fieldwork sandbox",
+    target: executable
+      ? ["capacity", "requiredEmail", "cancellation"].includes(r.check)
+        ? "Kiln Studio"
+        : "Fieldwork sandbox"
+      : "Manual",
     approvalRequired: true,
   };
 }

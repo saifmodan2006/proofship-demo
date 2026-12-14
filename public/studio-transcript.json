@@ -1,0 +1,58 @@
+{
+  "model": "gpt-6.3-astra",
+  "cli": "codex-cli 0.177.4",
+  "mode": "transcript",
+  "calls": [
+    "get_contract",
+    "generate_acceptance_tests"
+  ],
+  "videoSHA256": "062f4529a3cb1b2e9acabd0d3d52414272d7b74e47f806c5c7070094b8c3b3fb",
+  "frameTimes": [],
+  "elapsedMs": 28901,
+  "at": "2026-12-14T18:15:50.981Z",
+  "output": {
+    "project": "Kiln Studio",
+    "requirements": [
+      {
+        "id": "REQ-01",
+        "title": "Clarify which action to block and which limit to show",
+        "quote": "Please block this and show me the limit instead of confirming.",
+        "second": 0,
+        "scope": "Ambiguous requirement",
+        "check": "manual",
+        "criterion": "Confirm the action and applicable limit with the client, then verify that the action is blocked and the limit appears instead of confirmation.",
+        "inferred": false
+      },
+      {
+        "id": "REQ-02",
+        "title": "Email validation",
+        "quote": "An empty email must show an error and create no booking.",
+        "second": 7,
+        "scope": "Existing requirement",
+        "check": "requiredEmail",
+        "criterion": "Show an error and create no booking for an empty email.",
+        "inferred": false
+      },
+      {
+        "id": "REQ-03",
+        "title": "Cancel reservation",
+        "quote": "When I cancel my booking, the active count should go back to zero.",
+        "second": 14,
+        "scope": "Existing requirement",
+        "check": "cancellation",
+        "criterion": "Cancelling a reservation returns the active count to zero.",
+        "inferred": false
+      },
+      {
+        "id": "REQ-04",
+        "title": "Add a waiting list",
+        "quote": "One more thing outside the agreement. Can we add a waiting list?",
+        "second": 21,
+        "scope": "New feature",
+        "check": "manual",
+        "criterion": "Review the waiting list request with the client as an addition to the agreement.",
+        "inferred": false
+      }
+    ]
+  }
+}

@@ -43,8 +43,14 @@ function add(name, description, inputSchema, handler) {
 add(
   "get_contract",
   "Get import schema, fixed assertion catalog and synthetic example.",
-  {},
-  async () => [txt({ schema: z.toJSONSchema(brief), checks, example: sample })],
+  { catalogOnly: z.boolean().optional() },
+  async ({ catalogOnly }) => [
+    txt({
+      schema: z.toJSONSchema(brief),
+      checks,
+      example: catalogOnly ? undefined : sample,
+    }),
+  ],
 );
 add(
   "analyze_requirements",
@@ -68,10 +74,12 @@ add(
   "Read only the published synthetic demo or local build. Verify screenshot digest before returning observations and image.",
   {
     id: z.enum(sample.requirements.map((r) => r.id)),
+    project: z.enum(["brief", "studio"]).optional(),
     build: z.enum(["original", "patched"]),
     source: z.enum(["published", "local"]),
   },
-  async ({ id, build, source }) => {
+  async ({ id, build, source, project = "brief" }) => {
+    const prefix = project === "studio" ? "studio-" : "";
     const get = async (path) => {
       if (source === "local")
         return readFile(new URL("../dist/" + path, import.meta.url));
@@ -82,14 +90,27 @@ add(
       if (!response.ok) throw Error();
       return Buffer.from(await response.arrayBuffer());
     };
-    const manifest = JSON.parse((await get("evidence.json")).toString());
+    const manifest = JSON.parse(
+      (await get(prefix + "evidence.json")).toString(),
+    );
     const r = manifest.results.find((v) => v.id === id && v.build === build);
-    const item = sample.requirements.find((v) => v.id === id);
+    const doc = brief.parse(
+      JSON.parse((await get(project + ".json")).toString()),
+    );
+    if (
+      manifest.target !== project ||
+      manifest.digest !==
+        createHash("sha256").update(JSON.stringify(doc)).digest("hex")
+    )
+      throw Error();
+    const item = doc.requirements.find((v) => v.id === id);
+    if (!item) throw Error();
     if (item.check === "manual")
       return [txt({ item, status: "Manual review required" })];
     if (
       !r ||
-      r.file !== "proof/" + id + "-" + build + ".png" ||
+      r.operation !== item.check ||
+      r.file !== "proof/" + prefix + id + "-" + build + ".png" ||
       typeof r.passed !== "boolean"
     )
       throw Error();
@@ -98,7 +119,7 @@ add(
       throw Error();
     return [
       txt({
-        scope: "Synthetic Fieldwork only",
+        scope: "Synthetic " + doc.project,
         commit: manifest.commit,
         run: manifest.run,
         item,

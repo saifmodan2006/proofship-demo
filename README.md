@@ -1,41 +1,46 @@
-# ProofShip · Evidence lab
+# ProofShip AI
 
-[Open the interactive demo](https://saifmodan2006.github.io/proofship-demo/) · [Verification runs](https://github.com/saifmodan2006/proofship-demo/actions) · [Example document](public/brief.json)
+[Open the evidence lab](https://saifmodan2006.github.io/proofship-demo/) · [Latest verification](https://github.com/saifmodan2006/proofship-demo/actions) · [Measured comparison](BENCHMARK.md)
 
-Select a request to seek through a synthetic client recording. Compare original and patched checkout observations, zoom into real screenshots and inspect a run in GitHub Actions. The invalid coupon changes the total from $48 to $43.20 on the defective checkout. A duplicate submission creates two orders. The patched variant must pass both assertions. A fifth request stays outside scope.
+Select Kiln Studio and play the first request. The speaker says “block this” while reserving five of three remaining seats. Inspect the proposal under AI analysis and compare both browser runs. The checkout demo and its original reviewed assertion set are still available.
 
-## No server required for viewing
+## How it works
 
-React and TypeScript run on GitHub Pages. The static site reads precomputed evidence generated in CI. The page does not launch tests, call a model or hold credentials. Import JSON accepts a strict requirements document only. Review proposed checks, save approvals and export a report. Imported records can never inherit the demo's outcomes.
+1. GPT-6.3 Astra in an authorized Codex session receives a supplied transcript or extracted audio and timed JPEG frames. The CLI does not upload a native video. The Pages app replays published records without contacting a model.
+2. The agent calls ProofShip MCP to inspect the contract and compile proposals. Only catalog assertions with matching criteria and supported scope can execute. Inferred, ambiguous and out-of-scope requests require manual review.
+3. The [review file](tools/review.json) pins the exact synthetic documents and selected IDs. CI runs both variants with offline browser contexts. The initial checkout uses its original fixture. Studio uses the validated model document. No client acceptance is implied.
+4. Report → Print / PDF provides a human-readable handoff. The JSON report contains observations and image digests. Imported records cannot inherit the demo results.
 
-Use only synthetic or redacted text. Browser storage is unencrypted and scoped to the entire site origin, including sibling Pages projects. One saved brief is kept until replaced or deleted. An optional local video is attached via an object URL and discarded on reload. No imported data is sent to the repo or a service. GitHub receives normal site requests. Do not submit private files through issues, pull requests, workflows or agent prompts.
+## Reproduce with Codex
 
-## Connect your own agent
-
-Use Node 24 and a client supporting stdio MCP. Only the agent host performs AI inference. Its subscription limits and data policies apply. No OpenAI key, Python service, model or local browser installation is needed for MCP use. From a trusted checkout of this repository, install production packages only.
+Node 24, an authenticated Codex client with access to GPT-6.3 Astra, and FFmpeg on PATH are needed only for a new analysis. Use an existing ChatGPT login with included capacity. This uses plan allowances. No API keys or model downloads. On Windows use the desktop codex.exe if an older npm shim reports model_not_found. Verify the local catalog with codex debug models.
 
 ```sh
-npm ci --omit=dev --ignore-scripts --no-fund --no-audit
-codex mcp add proofship -- node "/absolute/path/to/proofship-demo/tools/mcp.mjs"
-codex mcp list
+git clone https://github.com/saifmodan2006/proofship-demo.git
+cd proofship-demo
+npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+npm run connect
+npm run analyze -- studio transcript
+npm run analyze -- studio media
+npm run analyze -- brief media
 ```
 
-Replace the example with the real absolute path. Restart your client and open this project so it can discover the two skills in .agents/skills. Other stdio clients can launch node with that same absolute file as their only argument. Use a client that supports stdio. Pages cannot host a persistent remote MCP process.
+Connect registers the local stdio server once. Restart an existing Codex client after setup. For other compatible hosts use node with the absolute tools/mcp.mjs path. The MCP server doesn't call a model itself. In this project use $proofship-intake and $proofship-review. Ask the latter to inspect project studio and REQ-01. For other clients, see [the server](tools/mcp.mjs).
 
-- Ask **$proofship-intake** to analyze synthetic lines such as `7|An invalid coupon must leave the total unchanged.` and produce an import document. Inspect the source and correct inferences before approving. No automatic model invocation.
-- Ask **$proofship-review** to compare REQ-02 on original versus patched using the published evidence. The tool fetches only fixed demo URLs. No private data is included in its request.
+The analyzer uses the [Codex app server](https://developers.openai.com/codex/app-server) through stdio. It checks the signed-in account and selected model, requires both MCP calls and checks that the final output matches the compiled document. Import .local/studio-media-import.json in the browser. A receipt is stored beside it. This requires the model to support local audio and image inputs. Do not enable usage-based overages.
 
-|Tool|Effect|
-|---|---|
-|get_contract|Read the JSON schema, assertion catalog and example.|
-|analyze_requirements|Split seconds and quotes, propose deterministic scope categories. The host agent should check unsupported cases.|
-|generate_acceptance_tests|Validate a document and compile bounded operation IDs or manual review. No arbitrary selectors, URLs or generated scripts.|
-|inspect_evidence|Return observation and digest-checked screenshot from local build or Pages. Manual requests have no pass.|
+### Redacted synthetic input
 
-## Reproduce in the cloud
+Use trusted synthetic MP4 only, under two minutes. In .local create custom.mp4 and cues.json containing 1–12 ascending segment boundaries with lines, for example `[[0,"Reject empty email"],[7,"Show a confirmation"]]`. Media mode samples one second after each boundary and uses the audio. Transcript mode reads supplied text. Set PROOFSHIP_REDACTED=yes in your process after reviewing the material, then run npm run analyze -- custom media. This sends media to your signed-in agent. Check the output against the source. Never pass confidential data to the agent or public project. Cue times are supplied, not independently discovered.
 
-Push reviewed synthetic changes to main or run the workflow manually. Standard Linux runners build the site, execute both variants in offline contexts, check expected failures and fixes, run MCP and browser tests, then publish dist only. Pull requests cannot deploy. No secrets, paid services, standing compute, external targets or payments. A failing assertion prevents replacement of the prior site. Commit and run IDs in evidence.json link back to source. Hashes detect mismatches, not a compromised publisher.
+### New plans
 
-The reviewed fixture in public/brief.json is the input to the test compiler. To add a scenario, use synthetic data, review a matching bounded operation in tools/verify.mjs and update the expected regression set. Never copy real intake into this file.
+Import a validated document and review its requests. Reopen a decision if necessary. Under Report choose Export plan. A plan is a local instruction file and not a signed identity record. Recheck its contents. With development dependencies installed, save it as .local/approved.json and run npm run verify:local. Fresh screenshots and evidence.json appear in .local/run. This only exercises the two built-in apps. It cannot execute URLs, generated commands or arbitrary browser steps. No local data is sent to CI. Only maintainers adding reviewed synthetic fixtures to source trigger new cloud runs.
 
-Optional contributor reproduction on Node 24 requires npm ci, a Playwright Chromium installation (Windows uses installed Chrome), then npm run build, npm run verify, npm test and npm run smoke in order. No local reproduction is needed for viewers. The recording is synthesized. The initial request labels were reviewed manually. No claim of Astra inference or competition eligibility.
+## Development
+
+Use npm ci, then npm run build, npm run verify, npm test and npm run smoke. Use installed Chrome on Windows or set PROOFSHIP_CHROME=1 elsewhere. Otherwise install the matching Playwright Chromium. The free GitHub Actions Linux runner uses installed Chrome. The workflow builds, tests and publishes dist only, without pull-request deployment. Keep secrets, private files and agent logs out of version control. .local is ignored.
+
+## Trust boundaries
+
+Only synthetic and redacted data is suitable. IndexedDB is unencrypted and shared with other projects on this Pages origin. One brief and its local review history persist until replaced or deleted. Local media uses session object URLs. Browser exports are editable. Check the run ID, source commit and screenshot hashes for official evidence. Identical screenshots can have identical hashes across fresh runs. Encryption, user authentication, hosted execution and arbitrary site verification are outside this demo.

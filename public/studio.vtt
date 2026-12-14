@@ -1,0 +1,13 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:06.000
+Please block this and show me the limit instead of confirming.
+
+00:00:07.000 --> 00:00:13.000
+An empty email must show an error and create no booking.
+
+00:00:14.000 --> 00:00:20.000
+When I cancel my booking, the active count should go back to zero.
+
+00:00:21.000 --> 00:00:27.000
+One more thing outside the agreement. Can we add a waiting list?

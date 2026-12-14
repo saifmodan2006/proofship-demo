@@ -1,0 +1,45 @@
+{
+  "project": "Kiln Studio",
+  "requirements": [
+    {
+      "id": "REQ-01",
+      "title": "Seat limit",
+      "quote": "Please block this and show me the limit instead of confirming.",
+      "second": 0,
+      "scope": "Potential defect",
+      "check": "capacity",
+      "criterion": "Reject five seats when only three remain and display the limit.",
+      "inferred": false
+    },
+    {
+      "id": "REQ-02",
+      "title": "Email validation",
+      "quote": "An empty email must show an error and create no booking.",
+      "second": 7,
+      "scope": "Existing requirement",
+      "check": "requiredEmail",
+      "criterion": "Show an error and create no booking for an empty email.",
+      "inferred": false
+    },
+    {
+      "id": "REQ-03",
+      "title": "Cancel reservation",
+      "quote": "When I cancel my booking, the active count should go back to zero.",
+      "second": 14,
+      "scope": "Potential defect",
+      "check": "cancellation",
+      "criterion": "Cancelling a reservation returns the active count to zero.",
+      "inferred": false
+    },
+    {
+      "id": "REQ-04",
+      "title": "Class waiting list",
+      "quote": "One more thing outside the agreement. Can we add a waiting list?",
+      "second": 21,
+      "scope": "New feature",
+      "check": "manual",
+      "criterion": "A waiting list is available for the class.",
+      "inferred": false
+    }
+  ]
+}

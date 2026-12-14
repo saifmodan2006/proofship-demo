@@ -1,0 +1,74 @@
+{
+  "model": "gpt-6.3-astra",
+  "cli": "codex-cli 0.177.4",
+  "mode": "media",
+  "calls": [
+    "get_contract",
+    "generate_acceptance_tests"
+  ],
+  "videoSHA256": "eabe9c925986b71a6854aefe7d4e5afd9dd12dcd8fe76c21b3bde9f8b4affcf2",
+  "frameTimes": [
+    1,
+    8,
+    15,
+    22,
+    29
+  ],
+  "elapsedMs": 34070,
+  "at": "2026-12-14T18:16:26.698Z",
+  "output": {
+    "project": "Fieldwork checkout",
+    "requirements": [
+      {
+        "id": "REQ-01",
+        "title": "Mobile checkout",
+        "quote": "Can you make checkout fit my phone without horizontal scrolling?",
+        "second": 0,
+        "scope": "Existing requirement",
+        "check": "mobile",
+        "criterion": "Checkout fits at 375 px and the order button is visible.",
+        "inferred": true
+      },
+      {
+        "id": "REQ-02",
+        "title": "Coupon validation",
+        "quote": "An invalid coupon must leave the total unchanged. Check the valid code too.",
+        "second": 7,
+        "scope": "Potential defect",
+        "check": "coupon",
+        "criterion": "Reject BAD at $48.00 and accept SAVE10 at $43.20.",
+        "inferred": true
+      },
+      {
+        "id": "REQ-03",
+        "title": "Prevent duplicate orders",
+        "quote": "I see two orders when I click twice. Prevent duplicate orders.",
+        "second": 14,
+        "scope": "Potential defect",
+        "check": "duplicate",
+        "criterion": "Two submissions create one order.",
+        "inferred": false
+      },
+      {
+        "id": "REQ-04",
+        "title": "Order confirmation",
+        "quote": "Please show an order confirmation right after I buy.",
+        "second": 21,
+        "scope": "Existing requirement",
+        "check": "confirmation",
+        "criterion": "Display confirmation after the first submission.",
+        "inferred": false
+      },
+      {
+        "id": "REQ-05",
+        "title": "Shipping notification by text",
+        "quote": "One more thing. Can we add a shipping notification by text?",
+        "second": 28,
+        "scope": "New feature",
+        "check": "manual",
+        "criterion": "Manually verify that the customer receives a shipping notification by text.",
+        "inferred": false
+      }
+    ]
+  }
+}

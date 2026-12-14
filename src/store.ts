@@ -1,5 +1,10 @@
+import type { Decision } from "./approval.ts";
 import type { Brief } from "./contract.ts";
-export type Workspace = { doc: Brief; approved: string[] };
+export type Workspace = {
+  doc: Brief;
+  approved: string[];
+  history?: Decision[];
+};
 export async function workspace(
   action: "get" | "save" | "clear",
   value?: Workspace,
