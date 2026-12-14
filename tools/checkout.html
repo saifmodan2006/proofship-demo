@@ -1,0 +1,116 @@
+<!doctype html><meta charset="utf-8" /><meta
+  name="viewport"
+  content="width=device-width"
+/><title>Fieldwork / Checkout</title>
+<style>
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    background: #e4e7df;
+    color: #172f2b;
+    font: 16px Arial;
+    margin: 0;
+  }
+  main {
+    background: white;
+    width: min(480px, 100%);
+    margin: auto;
+    padding: 30px;
+  }
+  header {
+    letter-spacing: 4px;
+    font-weight: 700;
+  }
+  h1 {
+    font: 40px Georgia;
+    margin: 26px 0;
+  }
+  section {
+    background: #f4f1e9;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 22px;
+    margin: 22px 0;
+  }
+  i {
+    display: block;
+    width: 59px;
+    height: 80px;
+    background: #b85330;
+    box-shadow:
+      inset 6px 0 #94391e,
+      4px 4px #d2c8b6;
+    transform: rotate(-8deg);
+    color: white;
+    padding: 12px;
+    font: 18px Georgia;
+  }
+  small {
+    color: #536661;
+  }
+  input,
+  button {
+    padding: 14px;
+    font: inherit;
+    border: 1px solid #89938b;
+    width: 100%;
+    min-width: 0;
+  }
+  button {
+    background: #174237;
+    color: white;
+    border: none;
+    cursor: pointer;
+  }
+  form {
+    display: flex;
+    margin-top: 8px;
+  }
+  form button {
+    width: auto;
+  }
+  strong {
+    float: right;
+  }
+  p {
+    min-height: 20px;
+  }
+  footer {
+    font-size: 13px;
+    margin-top: 14px;
+    text-align: center;
+  }
+</style>
+<main>
+  <header>FIELDWORK</header>
+  <h1>Checkout</h1>
+  <section>
+    <i>F.</i>
+    <div>Studio journal<br /><small>Rust · A5 · Qty 1</small></div>
+  </section>
+  <label for="code">Discount code</label>
+  <form>
+    <input id="code" placeholder="Enter code" /><button>Apply</button>
+  </form>
+  <p id="feedback" role="status"></p>
+  <p>Total <strong>$48.00</strong></p>
+  <button id="order">Place order</button>
+  <footer>Sandbox · No payment collected</footer>
+  <p id="receipt"></p>
+</main>
+<script>
+  let fixed = FIXED,
+    count = 0;
+  document.querySelector("form").onsubmit = (e) => {
+    e.preventDefault();
+    let valid = code.value === "SAVE10" || !fixed;
+    feedback.textContent = valid ? "Discount applied" : "Invalid code";
+    document.querySelector("strong").textContent = valid ? "$43.20" : "$48.00";
+  };
+  order.onclick = () => {
+    if (fixed && count) return;
+    receipt.textContent = "Order confirmed · Orders: " + ++count;
+  };
+</script>

@@ -1,0 +1,55 @@
+{
+  "project": "Fieldwork checkout",
+  "requirements": [
+    {
+      "id": "REQ-01",
+      "title": "Mobile checkout",
+      "quote": "Can you make checkout fit my phone without horizontal scrolling?",
+      "second": 0,
+      "scope": "Existing requirement",
+      "check": "mobile",
+      "criterion": "Checkout fits at 375 px and the order button is visible.",
+      "inferred": false
+    },
+    {
+      "id": "REQ-02",
+      "title": "Coupon validation",
+      "quote": "An invalid coupon must leave the total unchanged. Check the valid code too.",
+      "second": 7,
+      "scope": "Existing requirement",
+      "check": "coupon",
+      "criterion": "Reject BAD at $48.00 and accept SAVE10 at $43.20.",
+      "inferred": false
+    },
+    {
+      "id": "REQ-03",
+      "title": "Duplicate orders",
+      "quote": "I see two orders when I click twice. Prevent duplicate orders.",
+      "second": 14,
+      "scope": "Potential defect",
+      "check": "duplicate",
+      "criterion": "Two submissions create one order.",
+      "inferred": false
+    },
+    {
+      "id": "REQ-04",
+      "title": "Order confirmation",
+      "quote": "Please show an order confirmation right after I buy.",
+      "second": 21,
+      "scope": "Existing requirement",
+      "check": "confirmation",
+      "criterion": "Display confirmation after the first submission.",
+      "inferred": false
+    },
+    {
+      "id": "REQ-05",
+      "title": "Shipping notifications",
+      "quote": "One more thing. Could we add a shipping notification by text?",
+      "second": 28,
+      "scope": "New feature",
+      "check": "manual",
+      "criterion": "Review with the client.",
+      "inferred": false
+    }
+  ]
+}
