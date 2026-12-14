@@ -466,8 +466,14 @@ function App({ demo, log }: { demo: Brief; log: Evidence }) {
                     playsInline
                     preload="metadata"
                     onLoadedMetadata={seek}
-                    src={local ? media : "./brief.mp4"}
+                    src={local ? media : undefined}
                   >
+                    {!local && (
+                      <>
+                        <source src="./brief.webm" type="video/webm" />
+                        <source src="./brief.mp4" type="video/mp4" />
+                      </>
+                    )}
                     {!local && (
                       <track
                         kind="captions"

@@ -5,7 +5,9 @@ import assert from "node:assert/strict";
 const server = createServer(async (req, res) => {
   try {
     const file = req.url === "/" ? "index.html" : req.url.slice(1);
-    if (!/^(proof\/)?[\w.-]+\.(png|html|js|css|mp4|vtt|svg|json)$/.test(file))
+    if (
+      !/^(proof\/)?[\w.-]+\.(png|html|js|css|mp4|webm|vtt|svg|json)$/.test(file)
+    )
       throw Error();
     const data = await readFile("dist/" + file);
     const type = {
@@ -13,6 +15,7 @@ const server = createServer(async (req, res) => {
       js: "text/javascript",
       css: "text/css",
       mp4: "video/mp4",
+      webm: "video/webm",
       png: "image/png",
       vtt: "text/vtt",
       json: "application/json",
@@ -59,22 +62,23 @@ try {
   await page.locator(".shot img").last().waitFor();
   assert.equal(await page.locator(".fail").count(), 1);
   assert.equal(await page.locator(".pass").count(), 1);
-  if (process.platform === "win32") {
-    await page.waitForTimeout(2000);
-    assert.equal(
-      await page.locator("video").evaluate((v) => v.currentTime),
-      7.25,
-    );
-    await page.screenshot({ path: ".local/desktop.png" });
+  async function verifyTime(expected) {
+    const video = page.locator("video");
+    for (let n = 0; n < 100; n++) {
+      const ready = await video.evaluate(
+        (v, t) =>
+          v.readyState >= 2 && !v.seeking && Math.abs(v.currentTime - t) < 0.08,
+        expected,
+      );
+      if (ready) return;
+      await page.waitForTimeout(100);
+    }
+    throw Error("Seek to " + expected + " did not finish");
   }
+  await verifyTime(7.25);
+  await page.screenshot({ path: ".local/desktop.png" });
   await page.locator(".row").nth(2).click();
-  if (process.platform === "win32") {
-    await page.waitForTimeout(350);
-    assert.equal(
-      await page.locator("video").evaluate((v) => v.currentTime),
-      14.25,
-    );
-  }
+  await verifyTime(14.25);
   await page.locator(".row").last().click();
   await page.getByText("Outside the agreement").waitFor();
   const click = (name) =>
