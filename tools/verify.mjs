@@ -10,7 +10,7 @@ const html = await readFile("tools/checkout.html", "utf8");
 const results = [];
 await mkdir("dist/proof", { recursive: true });
 const browser = await chromium.launch(
-  process.platform === "win32" ? { channel: "chrome" } : {},
+  process.platform === "win32" || process.env.PROOFSHIP_CHROME === "1" ? { channel: "chrome" } : {},
 );
 try {
   for (const build of ["original", "patched"]) {
@@ -107,3 +107,4 @@ try {
 } finally {
   await browser.close();
 }
+

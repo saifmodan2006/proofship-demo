@@ -47,7 +47,7 @@ const server = createServer(async (req, res) => {
 });
 await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
 const browser = await chromium.launch(
-  process.platform === "win32" ? { channel: "chrome" } : {},
+  process.platform === "win32" || process.env.PROOFSHIP_CHROME === "1" ? { channel: "chrome" } : {},
 );
 try {
   const errors = [];
@@ -118,3 +118,4 @@ try {
   await browser.close();
   server.close();
 }
+
