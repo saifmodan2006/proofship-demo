@@ -1,3 +1,4 @@
+import axe from "axe-core";
 import { chromium } from "playwright";
 import { createServer } from "node:http";
 import { readFile, mkdir } from "node:fs/promises";
@@ -78,6 +79,71 @@ try {
     }
     throw Error("Seek to " + expected + " did not finish");
   }
+  const auditFailures = [];
+  await page.evaluate(axe.source);
+  const audit = async (label) => {
+    const checks = await page.evaluate(async () =>
+      (
+        await window.axe.run(document, {
+          runOnly: {
+            type: "tag",
+            values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"],
+          },
+        })
+      ).violations.map((v) => ({
+        id: v.id,
+        targets: v.nodes.map((n) => n.target),
+        why: v.nodes[0]?.failureSummary,
+      })),
+    );
+    if (checks.length) auditFailures.push({ label, checks });
+  };
+  const snap = async (name) => {
+    await page.waitForTimeout(250);
+    await page.screenshot({ path: ".local/" + name + ".png" });
+  };
+  await audit("Home");
+  await snap("home");
+  await page.keyboard.press("Tab");
+  assert.equal(
+    await page.evaluate(() => document.activeElement.textContent),
+    "Skip to evidence",
+  );
+  await page.keyboard.press("Enter");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "desk");
+  await page.evaluate(() => scrollTo(0, 0));
+  await verifyTime(0.25);
+  await page.getByRole("button", { name: "See the booking fix →" }).click();
+  await snap("studio");
+  await audit("Booking");
+  await page.getByRole("button", { name: "Zoom original screenshot" }).click();
+  assert.equal(await page.locator(".zoom").count(), 1);
+  await page.locator(".zoom").click();
+  await page.locator("video").evaluate(async (v) => {
+    v.muted = true;
+    await v.play();
+  });
+  await page.waitForTimeout(450);
+  assert.ok(
+    await page.locator("video").evaluate((v) => {
+      v.pause();
+      return v.currentTime > 0.5 && v.textTracks.length === 1;
+    }),
+  );
+  await page.getByRole("button", { name: "Fieldwork checkout" }).click();
+  await verifyTime(7.25);
+  await page.locator("video").evaluate(async (v) => {
+    v.muted = true;
+    await v.play();
+  });
+  await page.waitForTimeout(500);
+  assert.ok(
+    await page.locator("video").evaluate((v) => {
+      v.pause();
+      return v.currentTime > 7.5;
+    }),
+  );
+  await page.locator(".row").nth(1).click();
   await verifyTime(7.25);
   await page.screenshot({ path: ".local/desktop.png" });
   await page.locator(".row").nth(2).click();
@@ -93,8 +159,22 @@ try {
   await page.locator(".row").nth(2).click();
   await verifyTime(14.25);
   await click("Fieldwork checkout");
-  for (const width of [375, 768, 1280]) {
+  await click("ProofShip AI home");
+  await click("Try checkout");
+  await click("Report");
+  await page.locator("button.report").first().click();
+  await verifyTime(0.25);
+  await click("Kiln Studio");
+  for (const width of [320, 375, 768, 1280]) {
     await page.setViewportSize({ width, height: 850 });
+    await click("ProofShip AI home");
+    assert.ok(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+      "Home " + width,
+    );
+    if (width === 375) await snap("mobile");
     for (const tab of [
       "Report",
       "AI analysis",
@@ -103,6 +183,51 @@ try {
       "Timeline",
     ]) {
       await click(tab);
+      if (width === 375 || width === 1280) await audit(tab + " " + width);
+      if (width === 1280) {
+        if (tab === "Report") {
+          await snap("report");
+          const [report] = await Promise.all([
+            page.waitForEvent("download"),
+            click("Export report"),
+          ]);
+          assert.equal(
+            JSON.parse(await readFile(await report.path(), "utf8")).log.results
+              .length,
+            6,
+          );
+          const pdf = await page.pdf({
+            format: "A4",
+            path: ".local/client.pdf",
+            printBackground: true,
+          });
+          assert.equal(pdf.subarray(0, 4).toString(), "%PDF");
+          const [manifest] = await Promise.all([
+            page.waitForEvent("download"),
+            page.getByRole("link", { name: "Download run manifest" }).click(),
+          ]);
+          assert.equal(
+            JSON.parse(await readFile(await manifest.path(), "utf8")).target,
+            "studio",
+          );
+        }
+        if (tab === "AI analysis") {
+          await click("Studio transcript");
+          await click("Checkout media");
+          await click("Studio media");
+          const [record] = await Promise.all([
+            page.waitForEvent("download"),
+            page
+              .getByRole("link", { name: "Download analysis record" })
+              .click(),
+          ]);
+          assert.equal(
+            JSON.parse(await readFile(await record.path(), "utf8")).mode,
+            "media",
+          );
+          await snap("lab");
+        }
+      }
       assert.ok(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,
@@ -120,6 +245,7 @@ try {
   await click("Approve proposal");
   await page.getByText("Reopen proposal").waitFor();
   await page.reload();
+  await page.evaluate(axe.source);
   await click("Open saved brief");
   await page.getByText("Reopen proposal").waitFor();
   assert.equal(await page.locator(".pass").count(), 0);
@@ -154,7 +280,31 @@ try {
     [],
   );
   assert.equal(await page.locator("img:not([alt])").count(), 0);
+  await audit("Local report");
+  await click("Timeline");
+  const [brief] = await Promise.all([
+    page.waitForEvent("download"),
+    click("Export JSON"),
+  ]);
+  assert.equal(
+    JSON.parse(await readFile(await brief.path(), "utf8")).project,
+    "Kiln Studio",
+  );
+  // Tamper with a response only inside a disposable test page.
+  const blocked = await browser.newPage();
+  await blocked.route("**/studio-evidence.json", async (route) => {
+    const response = await route.fetch();
+    const json = await response.json();
+    json.results[0].file = "proof/wrong.png";
+    await route.fulfill({ response, json });
+  });
+  await blocked.goto(page.url());
+  await blocked.getByRole("alert").waitFor({ timeout: 10000 });
+  assert.equal(await blocked.locator(".pass").count(), 0);
+  await blocked.close();
   assert.deepEqual(errors, []);
+  console.log(JSON.stringify(auditFailures));
+  assert.equal(auditFailures.length, 0);
   console.log(
     "Playback interface, provenance, viewports, rejection, IndexedDB approval, reload and removal passed",
   );

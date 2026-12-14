@@ -6,9 +6,9 @@ import { createInterface } from "node:readline";
 import { createHash } from "node:crypto";
 import { brief } from "../src/contract.ts";
 const [name, mode] = process.argv.slice(2);
-const trial=/^case[0-4]$/.test(name)
+const trial = /^case[0-4]$/.test(name);
 if (
-  (!trial&&!["studio", "brief", "custom"].includes(name)) ||
+  (!trial && !["studio", "brief", "custom"].includes(name)) ||
   !["transcript", "media"].includes(mode)
 )
   throw Error("Use studio or brief, then transcript or media");
@@ -22,19 +22,35 @@ const cli = (args) =>
 if (process.env.CI || process.env.OPENAI_API_KEY || process.env.CODEX_API_KEY)
   throw Error("Use only a local ChatGPT sign-in, with no API keys");
 const custom = name === "custom";
-const video = trial?"benchmark/"+name+".mp4":custom ? ".local/custom.mp4" : "public/" + name + ".mp4";
+const video = trial
+  ? "benchmark/" + name + ".mp4"
+  : custom
+    ? ".local/custom.mp4"
+    : "public/" + name + ".mp4";
 if (custom && process.env.PROOFSHIP_REDACTED !== "yes")
   throw Error(
     "Confirm synthetic input for the agent with PROOFSHIP_REDACTED=yes",
   );
 
-const cues = trial?[[0,JSON.parse(readFileSync("benchmark/labels.json","utf8"))[Number(name.at(-1))][0]]]: custom
-  ? JSON.parse(readFileSync(".local/cues.json", "utf8"))
-  : readFileSync("public/" + name + ".vtt", "utf8")
-      .trim()
-      .split(/\r?\n\r?\n/)
-      .slice(1)
-      .map((c) => [Number(c.slice(6, 8)), c.split(/\r?\n/).slice(1).join(" ")]);
+const cues = trial
+  ? [
+      [
+        0,
+        JSON.parse(readFileSync("benchmark/labels.json", "utf8"))[
+          Number(name.at(-1))
+        ][0],
+      ],
+    ]
+  : custom
+    ? JSON.parse(readFileSync(".local/cues.json", "utf8"))
+    : readFileSync("public/" + name + ".vtt", "utf8")
+        .trim()
+        .split(/\r?\n\r?\n/)
+        .slice(1)
+        .map((c) => [
+          Number(c.slice(6, 8)),
+          c.split(/\r?\n/).slice(1).join(" "),
+        ]);
 if (
   !Array.isArray(cues) ||
   cues.length < 1 ||
@@ -56,11 +72,13 @@ mkdirSync(".local", { recursive: true });
 const prefix = ".local/" + name + "-" + mode;
 const inputs = [];
 const frameTimes = cues.map(([sec]) => sec + 1);
-const project = trial?"Synthetic review": custom
-  ? "Redacted review"
-  : name === "studio"
-    ? "Kiln Studio"
-    : "Fieldwork checkout";
+const project = trial
+  ? "Synthetic review"
+  : custom
+    ? "Redacted review"
+    : name === "studio"
+      ? "Kiln Studio"
+      : "Fieldwork checkout";
 if (mode === "media") {
   const ff = (...args) =>
     execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-i", video, ...args]);

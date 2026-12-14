@@ -1,0 +1,28 @@
+{
+  "model": "gpt-6.3-astra",
+  "cli": "codex-cli 0.177.4",
+  "mode": "transcript",
+  "calls": [
+    "get_contract",
+    "generate_acceptance_tests"
+  ],
+  "videoSHA256": "23ea85e7265263db502ea9baca7b8c0097ef98ebea451f1aa8f20ec00caa62da",
+  "frameTimes": [],
+  "elapsedMs": 18148,
+  "at": "2026-12-14T18:35:29.519Z",
+  "output": {
+    "project": "Synthetic review",
+    "requirements": [
+      {
+        "id": "REQ-01",
+        "title": "Two clicks should produce only one result",
+        "quote": "Even if I click this twice, there should only be one.",
+        "second": 0,
+        "scope": "Ambiguous requirement",
+        "check": "manual",
+        "criterion": "Clarify what is clicked and what should be counted, then verify that two clicks yield exactly one result.",
+        "inferred": false
+      }
+    ]
+  }
+}

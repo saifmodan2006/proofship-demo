@@ -5,22 +5,21 @@ export function Introduction({ start }: { start: (name: string) => void }) {
   return (
     <section className="intro">
       <div className="pitch">
-        <div className="kicker">ProofShip / Delivery verification</div>
+        <div className="kicker">Client feedback → acceptance tests</div>
         <h1>
-          From “fix this” to <em>proof it works.</em>
+          Prove you built <em>the right thing.</em>
         </h1>
         <p>
-          Trace a client request from the exact moment it was spoken to a
-          browser check you can inspect. See what failed, what changed and what
-          still needs a decision.
+          A client tried to book five seats when only three were left. Watch the
+          request, compare the browser tests and see whether the fix worked.
         </p>
         <div className="actions">
           <button className="primary" onClick={() => start("studio")}>
-            Explore the booking demo →
+            See the booking fix →
           </button>
           <button onClick={() => start("brief")}>Try checkout</button>
         </div>
-        <small>Synthetic recordings · Recorded test runs · No sign-in</small>
+        <small>Recorded AI analysis and test runs · No sign-in</small>
       </div>
       <div className="specimen">
         <div className="between">
@@ -34,10 +33,14 @@ export function Introduction({ start }: { start: (name: string) => void }) {
           {["original", "patched"].map((t, i) => (
             <div key={t}>
               <span className={i ? "patchLabel" : "originalLabel"}>
-                {i ? "✓ Patched" : "× Original"}
+                {i ? "✓ Enforced limit" : "× Booked 5 seats"}
               </span>
               <img
-                alt={t + " studio checkout"}
+                alt={
+                  i
+                    ? "Patched booking refused, zero active reservations"
+                    : "Original booking confirmed, one active reservation"
+                }
                 src={"./proof/studio-REQ-01-" + t + ".png"}
               />
             </div>
@@ -53,15 +56,15 @@ export function Process() {
       <div>
         <b>01　Understand</b>
         <p>
-          GPT-6.3 Astra in Codex received the audio and timed frames. The
-          recording itself stays out of the public test runner’s inputs.
+          Fresh analysis runs in an authorized Codex client. This site replays
+          GPT-6.3 Astra’s results from audio and timed frames.
         </p>
       </div>
       <div>
         <b>02　Review</b>
         <p>
-          ProofShip MCP checks proposed assertions against a fixed catalog.
-          Unclear or inferred work stays manual.
+          ProofShip MCP matches requests to supported tests. Review inferred
+          requirements and scope changes separately.
         </p>
       </div>
       <div>
@@ -89,11 +92,11 @@ export function Lab({
   receipts: Receipt[];
   load: (b: Brief) => void;
 }) {
-  const [n, pick] = useState(0);
+  const [n, pick] = useState(1);
   const r = receipts[n];
   return (
     <section className="box padded">
-      <div className="kicker">One controlled example · recorded analysis</div>
+      <div className="kicker">Recorded analysis · Kiln Studio</div>
       <h2>What did “this” mean?</h2>
       <p>
         At 00:00 the client never names a field. Both runs used GPT-6.3 Astra
@@ -114,6 +117,11 @@ export function Lab({
           </div>
         ))}
       </div>
+      <p>
+        <a href={repo + "/blob/main/BENCHMARK.md"}>
+          Read the five-recording benchmark and limitations ↗
+        </a>
+      </p>
       <h3>Inspect model output</h3>
       <div className="actions">
         {["Studio transcript", "Studio media", "Checkout media"].map(
@@ -199,7 +207,13 @@ export function ReportDetails({
                   <b>
                     {v.build} · {v.passed ? "Passed" : "Failed"}
                   </b>
-                  　{v.actual} <a href={"./" + v.file}>Screenshot</a>
+                  　{v.actual}{" "}
+                  <a
+                    href={"./" + v.file}
+                    aria-label={"Screenshot for " + r.title + " " + v.build}
+                  >
+                    Screenshot
+                  </a>
                 </p>
               ))
           ) : (

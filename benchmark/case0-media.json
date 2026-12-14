@@ -1,0 +1,30 @@
+{
+  "model": "gpt-6.3-astra",
+  "cli": "codex-cli 0.177.4",
+  "mode": "media",
+  "calls": [
+    "get_contract",
+    "generate_acceptance_tests"
+  ],
+  "videoSHA256": "f0a73a35c893a79885064bf7622ae1e3d9ceb8ecafa93e775661c83d4b134dfc",
+  "frameTimes": [
+    1
+  ],
+  "elapsedMs": 18480,
+  "at": "2026-12-14T18:34:30.589Z",
+  "output": {
+    "project": "Synthetic review",
+    "requirements": [
+      {
+        "id": "REQ-01",
+        "title": "Seat limit",
+        "quote": "Please reject this quantity and tell me how many are left.",
+        "second": 0,
+        "scope": "Potential defect",
+        "check": "capacity",
+        "criterion": "Reject five seats when only three remain and display the limit.",
+        "inferred": false
+      }
+    ]
+  }
+}

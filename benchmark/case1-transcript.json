@@ -1,0 +1,28 @@
+{
+  "model": "gpt-6.3-astra",
+  "cli": "codex-cli 0.177.4",
+  "mode": "transcript",
+  "calls": [
+    "get_contract",
+    "generate_acceptance_tests"
+  ],
+  "videoSHA256": "79f3bf7b4bf9cfc3410f61b86ea9be71caf1261fc982b9102539529ecd6ac8df",
+  "frameTimes": [],
+  "elapsedMs": 19626,
+  "at": "2026-12-14T18:35:11.107Z",
+  "output": {
+    "project": "Synthetic review",
+    "requirements": [
+      {
+        "id": "REQ-01",
+        "title": "Block progress and show an error when an unspecified field is blank",
+        "quote": "Don't let me continue with this blank. Show an error instead.",
+        "second": 0,
+        "scope": "Ambiguous requirement",
+        "check": "manual",
+        "criterion": "Confirm which field the speaker means. When the user tries to continue with that field blank, block progress and display an error.",
+        "inferred": false
+      }
+    ]
+  }
+}

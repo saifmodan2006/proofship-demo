@@ -1,5 +1,5 @@
 import { Introduction, Process, Lab, ReportDetails } from "./launch";
-import { record } from "./approval.ts";
+import { packet, compile, record } from "./approval.ts";
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -73,7 +73,7 @@ function Proof({ r }: { r: Result }) {
               aria-pressed={large}
               onClick={() => zoom(!large)}
             >
-              <img alt={r.build + " checkout screenshot"} src={img} />
+              <img alt={r.build + " browser result: " + r.actual} src={img} />
             </button>
             <p>{r.actual}</p>
             <small title={r.sha256}>{r.ms} ms · SHA-256 verified</small>
@@ -96,7 +96,7 @@ function App({
   studioLog: Evidence;
   receipts: React.ComponentProps<typeof Lab>["receipts"];
 }) {
-  const [target, pick] = useState("brief"),
+  const [target, pick] = useState("studio"),
     [intro, cover] = useState(true);
   const isStudio = target === "studio";
   if (isStudio) {
@@ -112,7 +112,7 @@ function App({
 
   const [saved, save] = useState<Workspace>(),
     [local, mode] = useState(false),
-    [index, select] = useState(1),
+    [index, select] = useState(0),
     [pane, show] = useState("Timeline"),
     [error, warn] = useState(""),
     [input, text] = useState(""),
@@ -122,13 +122,15 @@ function App({
   useEffect(() => {
     workspace("get")
       .then((v) => {
-        if (v)
-          save({
-            ...v,
-            doc: brief.parse(v.doc),
-            history: v.history || [],
-            approved: v.history ? v.approved : [],
-          });
+        if (v) {
+          const parsed = packet.parse({ doc: v.doc, history: v.history ?? [] });
+          compile(parsed);
+          const selected = new Set<string>();
+          for (const h of parsed.history)
+            if (h.approved) selected.add(h.id);
+            else selected.delete(h.id);
+          save({ ...parsed, approved: [...selected] });
+        }
       })
       .catch(() =>
         warn("Browser storage unavailable. Demo playback still works."),
@@ -178,7 +180,8 @@ function App({
     }
   }
   async function importJSON() {
-    if (input.length > 100000) return warn("Use a file under 100 KB.");
+    if (new TextEncoder().encode(input).length > 100000)
+      return warn("Use a file under 100 KB.");
     try {
       const parsed = brief.safeParse(JSON.parse(input));
       if (!parsed.success) {
@@ -196,16 +199,25 @@ function App({
       warn("Paste a JSON object without Markdown fences.");
     }
   }
+  useEffect(() => {
+    document.title =
+      "ProofShip AI · " +
+      (intro ? "Client feedback to verified delivery" : pane);
+    if (!intro) document.getElementById("desk")?.focus({ preventScroll: true });
+  }, [pane, intro]);
   const ci = log.run ? repo + "/actions/runs/" + log.run : repo;
   return (
     <>
+      <a className="skip" href="#desk">
+        Skip to evidence
+      </a>
       <header>
         <div className="wrap between">
           <button
             className="brand"
-            aria-label="ProofShip home"
+            aria-label="ProofShip AI home"
             onClick={() => {
-              start("brief");
+              start("studio");
               cover(true);
             }}
           >
@@ -216,7 +228,7 @@ function App({
             {["Timeline", "AI analysis", "Report", "Agent tools"].map((t) => (
               <button
                 key={t}
-                aria-pressed={pane === t}
+                aria-pressed={!intro && pane === t}
                 onClick={() => {
                   cover(false);
                   show(t);
@@ -231,6 +243,7 @@ function App({
           <button
             className="primary"
             onClick={() => {
+              window.scrollTo(0, 0);
               cover(false);
               show("Import");
               warn("");
@@ -248,17 +261,21 @@ function App({
           </>
         )}
         {["Timeline", "Report"].includes(pane) && !local && (
-          <div className="actions switch">
-            <button aria-pressed={!isStudio} onClick={() => start("brief")}>
-              Fieldwork checkout
-            </button>
+          <div
+            className="actions switch"
+            role="group"
+            aria-label="Demo application"
+          >
             <button aria-pressed={isStudio} onClick={() => start("studio")}>
               Kiln Studio
+            </button>
+            <button aria-pressed={!isStudio} onClick={() => start("brief")}>
+              Fieldwork checkout
             </button>
           </div>
         )}
 
-        <div className="between top">
+        <div id="desk" tabIndex={-1} className="between top">
           <div>
             <div className="kicker">
               {local
@@ -267,7 +284,7 @@ function App({
                   ? "Synthetic demo / GPT-6.3 Astra + MCP"
                   : "Synthetic demo / Reviewed fixture"}
             </div>
-            <h1>
+            <h1 className="workspaceTitle">
               {pane === "Timeline"
                 ? "Evidence timeline"
                 : pane === "Import"
@@ -281,7 +298,7 @@ function App({
           </div>
           <div className="actions">
             {saved && (
-              <button onClick={() => open(!local, local ? 1 : 0)}>
+              <button onClick={() => open(!local, local && !isStudio ? 1 : 0)}>
                 {local ? "View demo" : "Open saved brief"}
               </button>
             )}
@@ -525,7 +542,7 @@ function App({
                           (await persist())
                         ) {
                           attach("");
-                          open(false, 1);
+                          open(false, isStudio ? 0 : 1);
                         }
                       }}
                     >
@@ -553,7 +570,17 @@ function App({
                       accept="video/mp4,video/webm"
                       onChange={(e) => {
                         const f = e.target.files?.[0];
-                        if (f) attach(URL.createObjectURL(f));
+                        if (f) {
+                          if (
+                            !["video/mp4", "video/webm"].includes(f.type) ||
+                            f.size > 50000000
+                          ) {
+                            warn("Choose a trusted MP4 or WebM under 50 MB.");
+                            return;
+                          }
+                          warn("");
+                          attach(URL.createObjectURL(f));
+                        }
                       }}
                     />
                   </label>
@@ -562,6 +589,7 @@ function App({
                   <video
                     key={local ? media : target}
                     ref={video}
+                    aria-label={doc.project + " recording"}
                     controls
                     playsInline
                     preload="metadata"
@@ -585,6 +613,7 @@ function App({
                         src={isStudio ? "./studio.vtt" : "./brief.vtt"}
                         label="English"
                         srcLang="en"
+                        default
                       />
                     )}
                   </video>
@@ -691,7 +720,61 @@ Promise.all(
     "brief-media",
   ].map((n) => fetch("./" + n + ".json").then((r) => r.json())),
 )
-  .then(([d, e, s, l, ...receipts]) =>
+  .then(async ([d, e, s, l, ...receipts]) => {
+    for (const [doc, log, target] of [
+      [d, e, "brief"],
+      [s, l, "studio"],
+    ]) {
+      const data = brief.parse(doc);
+      if (
+        typeof log.commit !== "string" ||
+        !/^([a-f0-9]{40}|local)$/.test(log.commit) ||
+        !/^\d*$/.test(log.run)
+      )
+        throw Error("Invalid provenance");
+      const bytes = new TextEncoder().encode(JSON.stringify(data));
+      const hash = Array.from(
+        new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
+        (b) => b.toString(16).padStart(2, "0"),
+      ).join("");
+      if (
+        log.target !== target ||
+        log.digest !== hash ||
+        l.commit !== e.commit ||
+        l.run !== e.run
+      )
+        throw Error("Evidence mismatch");
+      const expected = data.requirements.filter(
+        (r) => plan(r).operation !== "manual",
+      );
+      if (log.results.length !== expected.length * 2)
+        throw Error("Incomplete result");
+      for (const item of expected)
+        for (const build of ["original", "patched"]) {
+          const v = log.results.find(
+            (r: Result) => r.id === item.id && r.build === build,
+          );
+          if (
+            !v ||
+            v.operation !== item.check ||
+            !/^[a-f0-9]{64}$/.test(v.sha256) ||
+            typeof v.passed !== "boolean" ||
+            v.file !==
+              "proof/" +
+                (target === "studio" ? "studio-" : "") +
+                item.id +
+                "-" +
+                build +
+                ".png"
+          )
+            throw Error("Invalid result");
+        }
+    }
+    if (
+      JSON.stringify(brief.parse(receipts[1].output)) !==
+      JSON.stringify(brief.parse(s))
+    )
+      throw Error("Astra proposal mismatch");
     root.render(
       <App
         demo={brief.parse(d)}
@@ -700,8 +783,12 @@ Promise.all(
         studioLog={l}
         receipts={receipts}
       />,
-    ),
-  )
+    );
+  })
   .catch(() =>
-    root.render(<p role="alert">Could not load the demo. Refresh to retry.</p>),
+    root.render(
+      <p role="alert">
+        Evidence is missing or inconsistent. Refresh to retry.
+      </p>,
+    ),
   );

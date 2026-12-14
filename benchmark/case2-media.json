@@ -1,0 +1,30 @@
+{
+  "model": "gpt-6.3-astra",
+  "cli": "codex-cli 0.177.4",
+  "mode": "media",
+  "calls": [
+    "get_contract",
+    "generate_acceptance_tests"
+  ],
+  "videoSHA256": "23ea85e7265263db502ea9baca7b8c0097ef98ebea451f1aa8f20ec00caa62da",
+  "frameTimes": [
+    1
+  ],
+  "elapsedMs": 21551,
+  "at": "2026-12-14T18:35:51.467Z",
+  "output": {
+    "project": "Synthetic review",
+    "requirements": [
+      {
+        "id": "REQ-01",
+        "title": "Prevent duplicate orders when Place order is clicked twice",
+        "quote": "Even if I click this twice, there should only be one.",
+        "second": 0,
+        "scope": "Potential defect",
+        "check": "duplicate",
+        "criterion": "Two submissions create one order.",
+        "inferred": false
+      }
+    ]
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "model": "gpt-6.3-astra",
+  "cli": "codex-cli 0.177.4",
+  "mode": "transcript",
+  "calls": [
+    "get_contract",
+    "generate_acceptance_tests"
+  ],
+  "videoSHA256": "c8ab9cae02833e32ec36da2288da3bda5804e404a3d50c0d8771ee79723a37cf",
+  "frameTimes": [],
+  "elapsedMs": 21751,
+  "at": "2026-12-14T18:36:37.514Z",
+  "output": {
+    "project": "Synthetic review",
+    "requirements": [
+      {
+        "id": "REQ-01",
+        "title": "Reset an unspecified number to zero",
+        "quote": "After this action, that number should go back to zero.",
+        "second": 0,
+        "scope": "Ambiguous requirement",
+        "check": "manual",
+        "criterion": "Clarify which action and number the speaker means, then verify that the number returns to zero after that action.",
+        "inferred": false
+      }
+    ]
+  }
+}
