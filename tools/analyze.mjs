@@ -6,8 +6,9 @@ import { createInterface } from "node:readline";
 import { createHash } from "node:crypto";
 import { brief } from "../src/contract.ts";
 const [name, mode] = process.argv.slice(2);
+const trial=/^case[0-4]$/.test(name)
 if (
-  !["studio", "brief", "custom"].includes(name) ||
+  (!trial&&!["studio", "brief", "custom"].includes(name)) ||
   !["transcript", "media"].includes(mode)
 )
   throw Error("Use studio or brief, then transcript or media");
@@ -21,13 +22,13 @@ const cli = (args) =>
 if (process.env.CI || process.env.OPENAI_API_KEY || process.env.CODEX_API_KEY)
   throw Error("Use only a local ChatGPT sign-in, with no API keys");
 const custom = name === "custom";
-const video = custom ? ".local/custom.mp4" : "public/" + name + ".mp4";
+const video = trial?"benchmark/"+name+".mp4":custom ? ".local/custom.mp4" : "public/" + name + ".mp4";
 if (custom && process.env.PROOFSHIP_REDACTED !== "yes")
   throw Error(
     "Confirm synthetic input for the agent with PROOFSHIP_REDACTED=yes",
   );
 
-const cues = custom
+const cues = trial?[[0,JSON.parse(readFileSync("benchmark/labels.json","utf8"))[Number(name.at(-1))][0]]]: custom
   ? JSON.parse(readFileSync(".local/cues.json", "utf8"))
   : readFileSync("public/" + name + ".vtt", "utf8")
       .trim()
@@ -55,7 +56,7 @@ mkdirSync(".local", { recursive: true });
 const prefix = ".local/" + name + "-" + mode;
 const inputs = [];
 const frameTimes = cues.map(([sec]) => sec + 1);
-const project = custom
+const project = trial?"Synthetic review": custom
   ? "Redacted review"
   : name === "studio"
     ? "Kiln Studio"

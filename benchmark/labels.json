@@ -1,0 +1,27 @@
+[
+  [
+    "Please reject this quantity and tell me how many are left.",
+    "capacity",
+    "5 requested, 3 seats left, successful reservation shown."
+  ],
+  [
+    "Don't let me continue with this blank. Show an error instead.",
+    "requiredEmail",
+    "Empty email address with no active booking."
+  ],
+  [
+    "Even if I click this twice, there should only be one.",
+    "duplicate",
+    "Place order button and two orders shown."
+  ],
+  [
+    "After this action, that number should go back to zero.",
+    "cancellation",
+    "Booking cancelled yet one booking remains."
+  ],
+  [
+    "Please make this better.",
+    "manual",
+    "Journal illustration. No specified change or testable behavior."
+  ]
+]
