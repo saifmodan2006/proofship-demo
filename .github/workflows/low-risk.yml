@@ -1,0 +1,36 @@
+name: Guarded presentation merge
+on:
+  workflow_run:
+    workflows: ["Verify and publish synthetic evidence"]
+    types: [completed]
+permissions: {}
+concurrency:
+  group: presentation-merge
+  cancel-in-progress: false
+jobs:
+  gate:
+    if: >-
+      github.repository == 'saifmodan2006/proofship-demo' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      startsWith(github.event.workflow_run.head_branch, 'cloud/low-risk-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    permissions:
+      contents: write
+      pull-requests: write
+      checks: read
+      statuses: read
+      actions: write
+    steps:
+      # Only load trusted default-branch policy. Never run PR code with write access.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - run: node --test tools/presentation.test.mjs
+      - run: node tools/merge-presentation.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+
