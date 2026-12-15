@@ -8,7 +8,13 @@
 const fixed=FIXED;
 const show=(message,booked)=>{statusText.textContent=message;total.textContent='Active bookings: '+Number(booked);cancel.disabled=!booked}
 reserve.onclick=()=>{
- if(fixed&&Number(seats.value)>3)return show('Only 3 seats left',false)
+ if (fixed) {
+  const seatCount = seats.valueAsNumber;
+  if (!Number.isInteger(seatCount) || seatCount < 1) {
+   return show('Enter a whole number of seats, at least 1', false);
+  }
+  if (seatCount > 3) return show('Only 3 seats left', false);
+ }
  if(!email.value.trim())return show('Email required',false)
  show('Reservation confirmed',true)
 }
