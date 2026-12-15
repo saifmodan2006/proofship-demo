@@ -1,45 +1,35 @@
-name: ProofShip launch checks
+name: ProofShip continuous checks
 on:
   workflow_dispatch:
   schedule:
     # UTC, equivalent to 09:00, 14:00 and 20:00 in India.
-    - cron: '30 3,8,14 15-18 12 *'
+    - cron: '30 3,8,14 * * *'
 permissions:
   contents: read
   issues: read
   actions: read
 jobs:
   monitor:
-    if: github.repository == 'saifmodan2006/proofship-demo' && github.ref == 'refs/heads/main'
+    if: github.repository == 'saifmodan2006/proofship-demo' && github.ref == 'refs/heads/main' && github.event.repository.private == false
     runs-on: ubuntu-latest
     timeout-minutes: 8
     env:
       PROOFSHIP_CHROME: '1'
       PUBLIC_SMOKE: https://saifmodan2006.github.io/proofship-demo/
     steps:
-      - id: window
-        name: Only monitor December 15–18, 2026 IST unless manually requested
-        run: |
-          day=$(TZ=Asia/Kolkata date +%Y%m%d)
-          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch || "$day" == 2026121[5-8] ]]; then
-            echo active=yes >> "$GITHUB_OUTPUT"
-          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        if: steps.window.outputs.active == 'yes'
         with:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-        if: steps.window.outputs.active == 'yes'
         with:
           node-version: 24
           package-manager-cache: false
       - name: Check public issues, CI, published evidence and launch page
-        if: steps.window.outputs.active == 'yes'
         env:
           GH_TOKEN: ${{ github.token }}
         run: node tools/watch.mjs
       - name: Install locked test dependencies
-        if: always() && !cancelled() && steps.window.outputs.active == 'yes'
+        if: always() && !cancelled()
         id: install
         run: npm ci --ignore-scripts --no-fund --no-audit
       - name: Run regressions, MCP and benchmark scoring
@@ -49,5 +39,5 @@ jobs:
         if: always() && !cancelled() && steps.install.outcome == 'success'
         run: npm run smoke
       - name: Record results
-        if: always() && steps.window.outputs.active == 'yes'
+        if: always()
         run: echo "Overall job status so far — ${{ job.status }}. See individual steps for details." >> "$GITHUB_STEP_SUMMARY"
