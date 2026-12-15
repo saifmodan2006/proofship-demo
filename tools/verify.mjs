@@ -161,6 +161,36 @@ try {
             boundary.push({ build, seats, message, active });
             await probe.close();
           }
+          for (const seats of ["0", "-1", "", "1.5"]) {
+            const probe = await ctx.newPage();
+            probe.setDefaultTimeout(4000);
+            await probe.setContent(
+              html.replace("FIXED", String(build === "patched")),
+            );
+            await probe.fill("#seats", seats);
+            await probe.click("#reserve");
+
+            const patched = build === "patched";
+            const description = `${build} with seats ${JSON.stringify(seats)}`;
+            assert.equal(
+              await probe.innerText("#statusText"),
+              patched
+                ? "Enter a whole number of seats, at least 1"
+                : "Reservation confirmed",
+              description,
+            );
+            assert.equal(
+              await probe.innerText("#total"),
+              patched ? "Active bookings: 0" : "Active bookings: 1",
+              description,
+            );
+            assert.equal(
+              await probe.locator("#cancel").isDisabled(),
+              patched,
+              description,
+            );
+            await probe.close();
+          }
         }
         await ctx.close();
       }
