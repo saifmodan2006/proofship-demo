@@ -141,6 +141,12 @@ export type Result = {
   file: string;
 };
 export type Evidence = {
+  boundary?: {
+    seats: number;
+    build: string;
+    active: number;
+    message: string;
+  }[];
   commit: string;
   run: string;
   at: string;

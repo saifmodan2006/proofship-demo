@@ -45,6 +45,7 @@ try {
     }
     assert.ok(operations.length, "No executable, approved operation");
     const results = [];
+    const boundary = [];
     await mkdir(root + "/proof", { recursive: true });
     for (const build of ["original", "patched"]) {
       for (const { operation: k, id, target: app } of operations) {
@@ -138,6 +139,29 @@ try {
           ms: Math.round(performance.now() - start),
           sha256: createHash("sha256").update(shot).digest("hex"),
         });
+        if (!local && k === "capacity") {
+          for (const seats of [2, 3, 4, 5]) {
+            const probe = await ctx.newPage();
+            probe.setDefaultTimeout(4000);
+            await probe.setContent(
+              html.replace("FIXED", String(build === "patched")),
+            );
+            await probe.fill("#seats", String(seats));
+            await probe.click("#reserve");
+            const message = await probe.innerText("#statusText");
+            const active = Number(
+              (await probe.innerText("#total")).split(": ")[1],
+            );
+            const accepted = build === "original" || seats <= 3;
+            assert.equal(
+              message,
+              accepted ? "Reservation confirmed" : "Only 3 seats left",
+            );
+            assert.equal(active, accepted ? 1 : 0);
+            boundary.push({ build, seats, message, active });
+            await probe.close();
+          }
+        }
         await ctx.close();
       }
     }
@@ -162,6 +186,7 @@ try {
           run: process.env.GITHUB_RUN_ID || "",
           at: new Date().toISOString(),
           browser: browser.version(),
+          ...(target === "studio" ? { boundary } : {}),
           results,
         },
         null,

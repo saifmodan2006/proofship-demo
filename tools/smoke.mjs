@@ -104,6 +104,31 @@ try {
   };
   await audit("Home");
   await snap("home");
+  const limits = page.getByRole("region", { name: "Seat comparison" });
+  for (const seats of [3, 5, 2, 4]) {
+    await limits.getByRole("button", { name: seats + " seats" }).click();
+    assert.match(
+      await limits.innerText(),
+      seats > 3 ? /Only 3 seats left · 0 active/ : /Both versions accept/,
+    );
+  }
+  await limits.locator("summary").click();
+  const url = new URL(
+    await limits
+      .getByRole("link", { name: /Draft a GitHub/ })
+      .getAttribute("href"),
+  );
+  assert.equal(
+    url.origin + url.pathname,
+    "https://github.com/saifmodan2006/proofship-demo/issues/new",
+  );
+  assert.match(url.searchParams.get("body"), /public/);
+  await audit("Review invitation");
+  await snap("review");
+  await limits.locator("summary").click();
+  await page.reload();
+  await page.getByRole("region", { name: "Seat comparison" }).waitFor();
+  await page.evaluate(axe.source);
   await page.keyboard.press("Tab");
   assert.equal(
     await page.evaluate(() => document.activeElement.textContent),

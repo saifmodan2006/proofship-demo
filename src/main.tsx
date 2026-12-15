@@ -1,3 +1,4 @@
+import { Boundary, Feedback } from "./boundary";
 import { Introduction, Process, Lab, ReportDetails } from "./launch";
 import { packet, compile, record } from "./approval.ts";
 import { useEffect, useRef, useState } from "react";
@@ -257,6 +258,7 @@ function App({
         {intro && (
           <>
             <Introduction start={start} />
+            <Boundary log={studioLog} />
             <Process />
           </>
         )}
@@ -701,6 +703,7 @@ function App({
               ? "Browser storage only"
               : "Recorded verification · No live payments"}
           </span>
+          {!intro && !local && <Feedback />}
           <a href={repo}>GitHub ↗</a>
         </footer>
       </main>

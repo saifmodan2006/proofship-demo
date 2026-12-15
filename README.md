@@ -4,6 +4,10 @@
 
 Select Kiln Studio and play the first request. The speaker says “block this” while reserving five of three remaining seats. Inspect the proposal under AI analysis and compare both browser runs. The checkout demo and its original reviewed assertion set are still available.
 
+## Try a one-minute review
+
+On the homepage, choose **3 seats** and then **4 seats**. Does the patch still let someone book the last seat? The comparison replays eight additional offline Playwright observations in the [booking manifest](https://saifmodan2006.github.io/proofship-demo/studio-evidence.json). They are exploratory tests, separate from the approved five-seat requirement. Choose **Give feedback** or [open an issue](https://github.com/saifmodan2006/proofship-demo/issues/new) with one thing you would still need before signing off. GitHub issues are public. Use synthetic examples and leave out client data.
+
 ## How it works
 
 1. GPT-6.3 Astra in an authorized Codex session receives a supplied transcript or extracted audio and timed JPEG frames. The CLI does not upload a native video. The Pages app replays published records without contacting a model.

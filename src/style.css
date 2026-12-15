@@ -667,3 +667,72 @@ button.brand {
     min-height: 42px;
   }
 }
+
+.limits {
+  display: grid;
+  grid-template-columns: 1.15fr 1.2fr 0.65fr;
+  gap: 24px;
+  padding: 24px 2%;
+  align-items: center;
+  margin-bottom: 28px;
+}
+.limits h2 {
+  margin: 6px 0 12px;
+  font-size: clamp(21px, 2vw, 28px);
+}
+.limits button {
+  padding: 8px 11px;
+}
+.limits button[aria-pressed="true"] {
+  background: #244bd2;
+  color: white;
+}
+.verdict {
+  background: #f0f5ff;
+  padding: 18px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+.verdict div {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-top: 9px;
+}
+.reviewLinks {
+  display: grid;
+  gap: 12px;
+}
+.feedback {
+  max-width: 34ch;
+  font-size: 14px;
+  color: #233851;
+}
+.feedback summary {
+  cursor: pointer;
+  font-weight: 650;
+  color: #244bbf;
+}
+.feedback summary:focus-visible {
+  outline: 2px solid #244bbf;
+  outline-offset: 3px;
+}
+@media (max-width: 1050px) {
+  .limits {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    padding: 18px;
+  }
+  .reviewLinks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+}
+@media print {
+  .feedback,
+  .limits {
+    display: none;
+  }
+}
