@@ -1,0 +1,52 @@
+name: Recover inactive ProofShip monitoring
+on:
+  create:
+  workflow_dispatch:
+permissions: {}
+concurrency: proofship-recovery
+jobs:
+  recover:
+    if: >-
+      github.repository == 'saifmodan2006/proofship-demo' &&
+      github.event.repository.private == false &&
+      github.actor == 'saifmodan2006' &&
+      ((github.event_name == 'create' && github.event.ref_type == 'branch' &&
+      startsWith(github.ref, 'refs/heads/cloud/recover-watch-')) ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+      - run: node --test tools/recover.test.mjs
+      - run: node tools/recover.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+  cleanup:
+    needs: recover
+    if: >-
+      always() && github.event_name == 'create' &&
+      github.repository == 'saifmodan2006/proofship-demo' &&
+      github.event.repository.private == false &&
+      github.actor == 'saifmodan2006' && github.event.ref_type == 'branch' &&
+      startsWith(github.ref, 'refs/heads/cloud/recover-watch-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      contents: write
+    steps:
+      - name: Retire only the unchanged temporary request branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$GITHUB_REF" =~ ^refs/heads/cloud/recover-watch-[0-9]{8}$ ]] || exit 1
+          repo="repos/saifmodan2006/proofship-demo"
+          ref="${GITHUB_REF#refs/}"
+          [[ "$(gh api "$repo/git/ref/$ref" --jq .object.sha)" == "$GITHUB_SHA" ]] || exit 1
+          [[ "$(gh api "$repo/git/ref/heads/main" --jq .object.sha)" == "$GITHUB_SHA" ]] || exit 1
+          gh api --method DELETE "$repo/git/refs/$ref"
