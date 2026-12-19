@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>ProofShip · Local team workspace</title>
+    <link rel="stylesheet" href="/team.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <h1>ProofShip AI</h1>
+          <p>Local team workspace</p>
+        </div>
+        <button id="logout" hidden>Sign out</button>
+      </header>
+      <p id="message" role="status"></p>
+      <section id="auth">
+        <h2>Sign in</h2>
+        <label>Username<input id="username" autocomplete="username" /></label
+        ><label
+          >Password<input
+            id="password"
+            type="password"
+            autocomplete="current-password" /></label
+        ><label
+          >Setup or invitation token (only for a new account)<input
+            id="registration"
+            type="password"
+            autocomplete="off"
+        /></label>
+        <div>
+          <button id="login">Sign in</button
+          ><button id="register">Create invited account</button
+          ><button id="setup" hidden>Set up administrator</button>
+        </div>
+      </section>
+      <section id="workspace" hidden>
+        <h2 id="welcome"></h2>
+        <div id="admin" hidden>
+          <h3>Invite a teammate</h3>
+          <label>Username<input id="inviteName" /></label
+          ><button id="invite">Generate invitation</button>
+          <p id="inviteOutput"></p>
+        </div>
+        <h3>Projects</h3>
+        <button id="new">New project</button
+        ><label>Choose a project<select id="projects"></select></label>
+        <div id="editor" hidden>
+          <p id="access"></p>
+          <label>Plan JSON<textarea id="plan" rows="15"></textarea></label
+          ><button id="save">Save plan</button
+          ><button id="download">Download plan</button
+          ><button id="delete">Delete</button>
+          <div id="sharing" hidden>
+            <h3>Project members</h3>
+            <ul id="members"></ul>
+            <label>Existing username<input id="memberName" /></label
+            ><label
+              >Role<select id="memberRole">
+                <option>viewer</option>
+                <option>editor</option>
+              </select></label
+            ><button id="share">Grant access</button
+            ><button id="revoke">Remove access</button>
+          </div>
+        </div>
+      </section>
+      <small
+        >Runs on loopback only. No cloud account, billing, or external test
+        execution. Protect your device and backups.</small
+      >
+    </main>
+    <script type="module" src="/team.js"></script>
+  </body>
+</html>

@@ -1,5 +1,7 @@
 import axe from "axe-core";
 import { launchBrowser } from "./browser.mjs";
+import { runProject } from "./project.mjs";
+import { join } from "node:path";
 import { createServer } from "node:http";
 import { readFile, mkdir } from "node:fs/promises";
 import assert from "node:assert/strict";
@@ -200,6 +202,7 @@ try {
       "Report",
       "AI analysis",
       "Agent tools",
+      "Projects",
       "↑ Import JSON",
       "Timeline",
     ]) {
@@ -311,6 +314,38 @@ try {
     JSON.parse(await readFile(await brief.path(), "utf8")).project,
     "Kiln Studio",
   );
+  // Verify an independent custom plan instead of reusing public demo observations.
+  const custom = await runProject({
+    folder: "examples/offline-project",
+    outputRoot: ".local/project-runs",
+  });
+  await click("Projects");
+  await click("New project");
+  await page
+    .getByLabel("Import plan")
+    .setInputFiles("examples/offline-project/plan.json");
+  await page.getByText("2 valid test case(s)", { exact: false }).waitFor();
+  await page
+    .getByLabel("Import report.json")
+    .setInputFiles(join(custom.output, "report.json"));
+  await page.getByText("Plan digest matched", { exact: false }).waitFor();
+  await page
+    .getByLabel("Choose all report screenshots")
+    .setInputFiles(
+      custom.report.results.map((r) => join(custom.output, r.screenshot.file)),
+    );
+  await click("Verify screenshot hashes");
+  await page
+    .getByText("Screenshot integrity verified", { exact: false })
+    .waitFor();
+  assert.equal(await page.locator(".projectProofs img").count(), 4);
+  await audit("Custom project report");
+  await snap("projects");
+  await page.reload();
+  await click("Projects");
+  await page
+    .getByRole("button", { name: "Profile settings", exact: true })
+    .waitFor();
   // Tamper with a response only inside a disposable test page.
   const blocked = await browser.newPage();
   await blocked.route("**/studio-evidence.json", async (route) => {

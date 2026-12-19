@@ -76,3 +76,57 @@ npm run verify:project -- --local --confirm-reviewed
 The runner writes a new `.local/project-runs/run-*/report.json` and screenshots with SHA-256 digests. It exits nonzero for regressions, remaining failures or inconclusive checks. Confirming a reviewed plan is an operator instruction, not authentication or a signature.
 
 This is **offline prototype verification**, not arbitrary website testing. No URLs, arbitrary selectors, generated scripts, shell commands, model output, backend calls or external resources are accepted as plan operations. The trusted fixture HTML itself can contain scripts, so do not use untrusted HTML, client data or credentials. Network routes and WebSockets are blocked; this is not an adversarial-code sandbox. Use a dedicated test environment. Runs are local only, not included in GitHub Pages, and do not update the demo's evidence. The custom runner requires no model session or API keys. To use a locally installed compatible browser, set `PROOFSHIP_BROWSER_EXECUTABLE` to its absolute executable path.
+
+## Platform edition: local-first project workspace
+
+**Projects** in the hosted demo provides multi-project drafts, validation, exports and report inspection. Use only public/synthetic data on GitHub Pages. The workspace checks that your imported report matches the exact plan bytes, checks each assertion against the plan, and verifies locally selected PNG digests. An imported report remains an editable record, not a signed certification. Projects persist in browser storage; screenshot previews are session-only.
+
+### Authorized staging-site comparison
+
+For real prototype or staging URLs you control, prepare `.local/live-project/plan.json` and `.local/live-project/targets.json`:
+
+```json
+{"original":"http://127.0.0.1:3000/old","patched":"http://127.0.0.1:3000/new"}
+```
+
+Use two distinct HTTPS URLs or literal loopback HTTP URLs. Explicitly review the plan operations and both URLs; do not test third-party systems without authorization. Use non-production test accounts/data. The runner has fresh browser contexts, allows only same-origin GET/HEAD, rejects redirects, blocks service workers and WebSockets, and never accepts credentials or arbitrary code. This does not support sign-in flows, cross-origin assets, actual POST submissions or general security testing. GET requests can still have effects on improperly designed servers, so use controlled staging environments only.
+
+```sh
+npm run verify:live -- --confirm-owned-staging
+```
+
+The local comparison output includes hashes, recorded observations and screenshot evidence. A missing target, browser error or failed evidence capture is inconclusive, not a pass. The CLI is never remotely exposed and refuses local live execution in CI.
+
+### Recording intake, AI assistance and developer tools
+
+Place a short trusted redacted recording at `.local/custom.mp4`, then with FFmpeg and FFprobe installed:
+
+```sh
+npm run prepare:video -- --confirm-redacted
+```
+
+The local utility proposes sample boundaries using audio silence detection, falling back to a regular interval if there are none. **These are not automatically recognized utterances.** Review and correct the proposed timestamps, then save as `.local/cues.json`. Use the existing signed-in Codex media analyzer with `PROOFSHIP_REDACTED=yes` and `npm run analyze -- custom media`. The model step is optional; it uses your included usage, which may have limits. No key, paid API or model call is required to run the tests.
+
+Connect compatible agent clients with `npm run connect`. The two generic plan tools `get_project_plan_schema` and `validate_project_plan` return a schema and validate agent proposals without approving or executing them. Review the resulting JSON before running. Both original agent tools and recorded Astra benchmark remain available.
+
+### GitHub evidence summaries
+
+```sh
+npm run report:pr -- run-AbCd12
+```
+
+Replace the example run ID with your local run folder name. The command validates the report, checks available screenshot hashes and prints a Markdown comparison summary suitable for manual review before posting on a pull request. It omits URLs, raw observations and project names. The GitHub Actions workflow runs only committed synthetic evidence and writes a verification summary; it does not execute arbitrary fork-supplied URLs or upload local reports.
+
+### Team workspace (local self-hosted)
+
+```sh
+npm run team
+```
+
+Open http://127.0.0.1:8745 on the same machine. On the first start the terminal prints a one-time administrator setup token. Use a unique password at least 12 characters long. The administrator can create short-lived single-use username-bound invites. Project owners can grant/revoke editor or viewer access; editors modify the plan, viewers read it. Revision checks reject stale writes instead of silently overwriting a teammate's update. Project execution is intentionally outside this server. Sign out at the end of a session.
+
+The SQLite database is private to the local operating-system account, at `.local/team/team.sqlite`. Keep this directory and backups private. The service uses hashed passwords, expiring cookie sessions, request-origin and host checks, bounded JSON input, and membership checks. This local service is not Internet-facing, not encrypted at rest and not a production multi-tenant SaaS. It has no password-recovery, MFA, hosted email, payment processing, or remote TLS configuration. Do not proxy it to the Internet. The public site cannot reach it.
+
+### Deployment and monetization boundaries
+
+GitHub Pages hosts the public synthetic demo and local project designer. No backend, paid inference endpoint, billing processor, recurring plan or new infrastructure is enabled. The local team service and browser runner are free to run on the operator's machine. A commercial hosted edition requires verified infrastructure terms, secure tenant isolation, TLS, encrypted backups with recovery tests, operational monitoring, account recovery, abuse controls and a separately authorized payment integration. See [release boundaries](PLATFORM-RELEASE.md).

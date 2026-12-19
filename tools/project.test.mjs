@@ -13,6 +13,8 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { projectPlan, loadProject, runProject } from "./project.mjs";
+import { readVerifiedSummary } from "./report-pr.mjs";
+import { appendFile } from "node:fs/promises";
 
 const sample = JSON.parse(
   await readFile("examples/offline-project/plan.json", "utf8"),
@@ -102,6 +104,10 @@ test("captures fresh evidence for a defect and a preserved behavior", async (t) 
     JSON.parse(await readFile(join(output, "report.json"), "utf8")),
     report,
   );
+  const summary = await readVerifiedSummary(output);
+  assert.match(summary, /REQ-01/);
+  if (process.env.CI && process.env.GITHUB_STEP_SUMMARY)
+    await appendFile(process.env.GITHUB_STEP_SUMMARY, summary);
 });
 
 test("regression and missing target cannot produce an overall pass", async (t) => {

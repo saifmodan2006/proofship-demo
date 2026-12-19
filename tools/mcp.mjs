@@ -3,6 +3,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { z } from "zod";
 import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
+import { projectPlan, defaultProject } from "../src/project.ts";
 import { brief, checks, suggest, plan, origin } from "../src/contract.ts";
 const server = new McpServer({ name: "proofship", version: "1.0.0" });
 const txt = (data) => ({ type: "text", text: JSON.stringify(data, null, 2) });
@@ -128,5 +129,21 @@ add(
       { type: "image", mimeType: "image/png", data: image.toString("base64") },
     ];
   },
+);
+add(
+  "get_project_plan_schema",
+  "Return bounded project plan schema and a synthetic example for operator review.",
+  {},
+  async () => [
+    txt({ schema: z.toJSONSchema(projectPlan), example: defaultProject }),
+  ],
+);
+add(
+  "validate_project_plan",
+  "Validate a draft acceptance plan for user review. Does not approve, execute, or establish that expected outcomes are correct.",
+  { document: projectPlan },
+  async ({ document }) => [
+    txt({ document, requiresHumanReview: true, executed: false }),
+  ],
 );
 await server.connect(new StdioServerTransport());
