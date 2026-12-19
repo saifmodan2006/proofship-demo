@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>ProofShip AI · Team pilot</title>
+    <link rel="stylesheet" href="/cloud.css" />
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <span class="mark" aria-hidden="true">P</span>
+        <div>
+          <strong>ProofShip AI</strong><span class="sub">Team workspace</span>
+        </div>
+      </div>
+      <div id="account" hidden>
+        <span id="identity"></span>
+        <form method="post" action="/api/logout">
+          <button class="quiet">Sign out</button>
+        </form>
+      </div>
+    </header>
+    <main>
+      <section id="login" class="login">
+        <div class="intro">
+          <p class="eyebrow">Private pilot</p>
+          <h1>Evidence for every release.</h1>
+          <p>
+            Collaborate on acceptance tests and review ShipWitness engineering
+            results, in a private team workspace.
+          </p>
+          <form action="/auth/start" method="post">
+            <button class="primary">Sign in with GitHub</button>
+          </form>
+          <p class="small">
+            Invite-only. No repository access requested, no payment details, no
+            cloud browser execution.
+          </p>
+        </div>
+        <div class="example">
+          <h2>Release review</h2>
+          <div class="sample">
+            <span>Engineering checks</span><b>ShipWitness</b>
+          </div>
+          <div class="sample">
+            <span>Acceptance comparisons</span><b>ProofShip</b>
+          </div>
+          <div class="sample">
+            <span>Candidate and integrity</span><b>Human review</b>
+          </div>
+          <p>Run checks locally. Import reviewed metadata in your workspace.</p>
+        </div>
+      </section>
+      <p id="message" role="status" aria-live="polite"></p>
+      <div id="app" hidden>
+        <div class="top">
+          <div>
+            <p class="eyebrow">Invite-only · free pilot</p>
+            <h1>Your workspaces</h1>
+            <p id="quota"></p>
+          </div>
+          <form id="createWorkspace">
+            <label
+              >Workspace name<input
+                id="workspaceName"
+                maxlength="80"
+                required
+                placeholder="Example: Product team" /></label
+            ><button class="primary">Create workspace</button>
+          </form>
+        </div>
+        <div class="layout">
+          <aside class="panel">
+            <h2>Workspaces</h2>
+            <div id="workspaces"></div>
+            <details>
+              <summary>Restore plan backup</summary>
+              <form id="restore">
+                <label
+                  >Encrypted backup<input
+                    type="file"
+                    id="backupFile"
+                    accept=".json"
+                    required /></label
+                ><label
+                  >Backup passphrase<input
+                    type="password"
+                    id="restorePassword"
+                    minlength="12"
+                    maxlength="128"
+                    required
+                    autocomplete="off" /></label
+                ><button>Restore as new workspace</button>
+              </form>
+              <p class="small">
+                Only acceptance plans and workspace name are restored. Members
+                and reports are not included.
+              </p>
+            </details>
+          </aside>
+          <section class="panel" id="workspace" hidden>
+            <div class="sectionHead">
+              <div>
+                <h2 id="workspaceTitle"></h2>
+                <p id="workspaceRole"></p>
+              </div>
+              <button id="newProject" class="primary">New project</button>
+            </div>
+            <div class="projectLayout">
+              <div>
+                <h3>Projects</h3>
+                <div id="projectList"></div>
+              </div>
+              <div id="editor" hidden>
+                <h3 id="projectTitle"></h3>
+                <label
+                  >Acceptance plan JSON<textarea
+                    id="plan"
+                    rows="15"
+                    spellcheck="false"
+                  ></textarea>
+                </label>
+                <div class="actions">
+                  <button id="save" class="primary">Save revision</button
+                  ><button id="exportPlan">Download plan</button
+                  ><button id="deleteProject" class="danger">
+                    Delete project
+                  </button>
+                </div>
+                <label id="importPlanLabel"
+                  >Load plan JSON<input
+                    id="importPlan"
+                    type="file"
+                    accept=".json"
+                /></label>
+                <section class="evidence">
+                  <h3>Combined release evidence</h3>
+                  <p id="reportStatus">No current report.</p>
+                  <p id="reportDetails" class="small"></p>
+                  <label id="reportLabel"
+                    >Import reviewed combined report<input
+                      id="reportFile"
+                      type="file"
+                      accept=".json"
+                  /></label>
+                  <p class="small">
+                    Imported metadata is not a signed attestation. Confirm
+                    source runs and actual candidate before shipping.
+                  </p>
+                </section>
+              </div>
+            </div>
+            <div id="ownerPanel" hidden>
+              <details>
+                <summary>Members and access</summary>
+                <p>
+                  Ask teammates to sign in first and share their numeric GitHub
+                  account ID. Only invited pilot accounts can be added.
+                </p>
+                <ul id="members"></ul>
+                <form id="grant">
+                  <label
+                    >GitHub numeric account ID<input
+                      id="memberId"
+                      inputmode="numeric"
+                      required
+                      pattern="[1-9][0-9]{0,19}" /></label
+                  ><label
+                    >Role<select id="memberRole">
+                      <option value="viewer">Viewer</option>
+                      <option value="editor">Editor</option>
+                    </select></label
+                  ><button>Grant or update access</button>
+                </form>
+              </details>
+              <details>
+                <summary>Encrypted backup and recovery</summary>
+                <form id="backup">
+                  <label
+                    >New backup passphrase (12+ characters)<input
+                      id="backupPassword"
+                      type="password"
+                      minlength="12"
+                      maxlength="128"
+                      required
+                      autocomplete="new-password" /></label
+                  ><button>Download encrypted plan backup</button>
+                </form>
+                <p class="small">
+                  Store the passphrase separately. It cannot be recovered.
+                  Export includes plans only, not membership or report history.
+                </p>
+              </details>
+              <details>
+                <summary>Recent activity</summary>
+                <button id="loadEvents">Refresh events</button>
+                <ul id="events"></ul>
+              </details>
+              <details>
+                <summary>Delete workspace</summary>
+                <p>
+                  Export your plans first. Deletion removes projects, reports
+                  and memberships for everyone in this workspace.
+                </p>
+                <button id="deleteWorkspace" class="danger">
+                  Delete workspace
+                </button>
+              </details>
+            </div>
+          </section>
+        </div>
+        <div class="bottom">
+          <section class="panel">
+            <h2>Share pilot feedback</h2>
+            <form id="feedback">
+              <label
+                >Have you verified a real project?<select id="outcome">
+                  <option value="not-run">Not yet</option>
+                  <option value="ran">Ran verification</option>
+                  <option value="found-defect">Found a defect</option>
+                  <option value="used-for-review">
+                    Used for release review
+                  </option>
+                </select></label
+              ><label
+                >How useful is ProofShip?<select id="score">
+                  <option>5</option>
+                  <option>4</option>
+                  <option>3</option>
+                  <option>2</option>
+                  <option>1</option>
+                </select></label
+              ><label class="check"
+                ><input id="consent" type="checkbox" required /> I agree to save
+                this rating with my pilot account (no project content).</label
+              ><button>Submit feedback</button>
+            </form>
+            <button id="removeFeedback">Remove my saved feedback</button>
+          </section>
+          <section class="panel">
+            <h2>Account security</h2>
+            <p>GitHub account ID: <code id="accountId"></code></p>
+            <p>
+              Login and account recovery are provided by GitHub. Revoke all
+              ProofShip sessions if a device is lost.
+            </p>
+            <form method="post" action="/api/sessions/revoke" id="revokeAll">
+              <button class="danger">Sign out all devices</button>
+            </form>
+            <button id="deleteAccount" class="danger">
+              Delete pilot account
+            </button>
+            <p class="small">
+              Delete owned workspaces first. Account deletion removes
+              memberships, sessions and feedback; audit actor IDs expire after
+              90 days. A still-invited GitHub account can sign in again.
+            </p>
+            <p class="small">
+              Billing disabled. No real charge or upgrade available in the
+              pilot.
+            </p>
+          </section>
+        </div>
+      </div>
+    </main>
+    <footer>
+      ProofShip AI · Private pilot ·
+      <a
+        href="https://github.com/saifmodan2006/proofship-demo#combine-shipwitness-and-proofship-evidence"
+        >Local verification instructions</a
+      >
+    </footer>
+    <script type="module" src="/cloud.js"></script>
+  </body>
+</html>

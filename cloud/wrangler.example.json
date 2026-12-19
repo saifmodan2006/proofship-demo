@@ -1,0 +1,37 @@
+{
+  "name": "proofship-pilot",
+  "main": ".local/cloud/worker.mjs",
+  "compatibility_date": "2026-12-19",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": ".local/cloud/assets",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "proofship-pilot",
+      "database_id": "REPLACE_WITH_NEW_D1_UUID",
+      "migrations_dir": "cloud/migrations"
+    }
+  ],
+  "vars": {
+    "APP_ORIGIN": "https://REPLACE_WITH_WORKER_HOST",
+    "GITHUB_CLIENT_ID": "REPLACE_WITH_NEW_OAUTH_CLIENT_ID",
+    "PILOT_GITHUB_IDS": "REPLACE_WITH_INVITED_NUMERIC_IDS"
+  },
+  "triggers": {
+    "crons": ["17 3 * * *"]
+  },
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 0.1,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": false,
+      "head_sampling_rate": 0.1
+    }
+  }
+}

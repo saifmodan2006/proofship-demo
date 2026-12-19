@@ -1,0 +1,51 @@
+# ProofShip AI hosted pilot — deployment package (not deployed)
+
+This is an invite-only, separate hosted application. The public GitHub Pages demo remains a synthetic product showcase. Do not proxy the old loopback team server to the Internet. Never run payment collection or password entry on GitHub Pages.
+
+## Zero-additional-cost gate
+
+The proposed provider is Cloudflare Workers Free with a new D1 database. The official [Workers limits](https://developers.cloudflare.com/workers/platform/limits/), [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/) and [D1 limits](https://developers.cloudflare.com/d1/platform/limits/) must be rechecked in the actual account before provisioning. At preparation time the published free allowances were 100,000 Worker requests per day, 10 ms CPU per invocation, 5 million D1 daily reads, 100,000 daily writes, 500 MB maximum per free database and 7 days of D1 Time Travel. Free-tier exhaustion can stop service. No permanent zero-cost or SLA guarantee. Do not enable Workers Paid, R2, paid logs, external AI model calls, billing or paid services. The user requested package preparation only; no Cloudflare account has been inspected or configured.
+
+### Package contents
+
+- `worker.mjs` and `migrations/0001_initial.sql`: Worker API and D1 schema.
+- `public/`: separate private pilot UI.
+- `build.mjs`: reproducible Worker bundle and static assets built under ignored `.local/cloud/`.
+- `wrangler.example.json`: placeholder-only configuration; no deployment credentials or account IDs.
+- `cloud.test.mjs`: local workerd/D1 integration tests with synthetic GitHub responses; browser workflow and encrypted plan backup recovery.
+
+Run from the repository root:
+
+```sh
+npm ci --ignore-scripts --no-audit --no-fund
+npm run cloud:build
+npm run cloud:test
+```
+
+The cloud test uses Miniflare's local workerd and D1, disables telemetry, CF metadata fetching and dev registry, and injects synthetic OAuth responses. It does not access a live Cloudflare or GitHub sign-in system. Normal Playwright-compatible Chromium is required for the browser test (set PROOFSHIP_BROWSER_EXECUTABLE if needed). No customer data.
+
+## Deployment checklist — requires the owner to choose and authorize the account
+
+1. **Preflight:** create a separate Cloudflare Workers Free pilot project, no paid upgrade, one new D1 database; verify current quotas/terms, allowed hostname, billing plan and organization authority. Use a dedicated account or narrower permissions. Set a spending limit when available. Confirm provider processing/retention and privacy policy before real customer data. Initially invite only your own test account. Do not put private payloads in any public issue.
+2. **GitHub identity:** create a dedicated GitHub OAuth App with exact homepage and callback `https://YOUR-APP-HOST/auth/callback`. Request no scopes (public identity only). Never reuse an app that requested repository or organization scopes. The Worker rejects a nonempty granted scope. GitHub sign-in, MFA and account recovery are provider-managed; the app cannot enforce the provider's MFA status. Share numeric immutable GitHub account IDs out-of-band and only add authorized pilot IDs.
+3. Install a reviewed official Wrangler release, e.g. pinned `wrangler@4.176.0`, in an isolated environment; authenticate to your own account through the official CLI after checking plan and scopes. Do not expose a global account token or OAuth client secret to a coding agent, source control, chat or client assets. Use the official [Wrangler configuration](https://developers.cloudflare.com/workers/wrangler/configuration/) and [GitHub OAuth flow](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps).
+4. Copy `cloud/wrangler.example.json` to root `wrangler.local.json` (ignored by Git); set the new database ID, unique Worker hostname, client ID and numeric invite list. Confirm `APP_ORIGIN` equals precisely the public HTTPS Worker origin, no trailing slash. Preview URLs are disabled. Do not deploy until all placeholders have been replaced.
+5. Run `npm run cloud:build`. Apply migrations **only to a newly created, empty pilot database** with `npx --yes wrangler@4.176.0 d1 migrations apply proofship-pilot --remote --config wrangler.local.json`. Inspect the schema and database name before confirming the remote migration.
+6. Set three secret bindings using Wrangler's interactive secure secret input (`wrangler secret put GITHUB_CLIENT_SECRET`, `DATA_KEY`, `RATE_KEY` with the intended config). Generate each 32-byte data/rate key independently using a cryptographically secure source and base64url without padding. Never reuse keys; store DATA_KEY in your approved encrypted secrets vault separately from database backups. Loss of DATA_KEY makes encrypted records unreadable. The pilot has no online key rotation; rotate only with a reviewed decrypt/re-encrypt migration and recovery rehearsal. Do not publish the secret values or persist them as plaintext in this repository. Verify the deployment configuration has secrets and exact origin without printing secret values.
+7. Deploy using `npx --yes wrangler@4.176.0 deploy --config wrangler.local.json` only after the owner confirms the target and Free plan. Verify deployment status, `GET /health`, sanitized logs, quotas and the exact hostname. Never publish an actual pilot URL before successful hosted OAuth, D1, TLS and authorization verification.
+8. **Hosted acceptance gate:** sign in on GitHub with an invited test account; verify the uninvited account fails. Use two isolated synthetic teams (owner, editor, viewer and outsider); execute cross-tenant, stale update, CSRF, membership revocation, report mismatch, backup roundtrip, all-device logout, deletion and quota tests in isolated staging. Measure actual Worker CPU time on Free plan, including large-plan imports and backup exports. Validate 429/503 handling and static asset security headers. Check Cloudflare logs for unintended data or OAuth code disclosure. Independently review security and privacy before inviting real users. A local runtime pass does not guarantee real service behavior, availability or cost.
+
+## Recovery, monitoring, and retention
+
+- API health returns only a generic status. An operator should check it and provider metrics for error rates, requests, CPU, D1 reads/writes/storage. Sampled warning logs contain only an event, request ID and status; per-request invocation logging is disabled in the example to avoid recording OAuth callback query parameters. Verify the provider actually honors those settings, and disable logging if unavoidable sensitive fields appear.
+- Browser-generated backups use random 16-byte salt, PBKDF2-SHA-256 (600,000 iterations), AES-256-GCM with fresh 12-byte nonce and authenticated format. The passphrase is never sent to the Worker. The export includes only workspace name and acceptance plans; no memberships, account/session data or current report history. Restore creates a new workspace atomically with fresh IDs and no shared access. Keep the strong passphrase separate. Test the restore before deleting the original.
+- D1 Time Travel on Free is documented for seven days: [Time Travel and backups](https://developers.cloudflare.com/d1/reference/time-travel/). Rehearse point-in-time restore with a disposable **separate** test database and verify row counts, key recovery, foreign keys, authorized reads, revoked sessions and encrypted plans. Do not restore a live customer database without a maintenance window, verified bookmark, separate recovery copy and authorization. Invalidate restored sessions and OAuth states before reopening the application. This live recovery is not yet rehearsed.
+- Scheduled retention removes expired sessions, OAuth state and rate buckets; audit and pilot feedback expire after 90 days. Workspace owner deletion cascades projects, evidence and memberships; account deletion requires no owned workspaces, revokes access and removes feedback/sessions. Time Travel can retain deleted data temporarily; disclose retention to pilot users. Audit actor IDs intentionally remain until expiration; workspace deletion removes its audit. App stores numeric account ID, GitHub login, workspace names, membership IDs and audit metadata in provider DB; plan and combined metadata contents are encrypted using AES-GCM with row-specific AAD. The app/service key grants decryption capability; this is **not end-to-end encryption**. Use generic workspace names and only synthetic/redacted plans for the initial pilot.
+- Quantitative quotas: up to 50 numeric invited users, 3 owned workspaces/user, 20 projects/workspace, 10 members/workspace (including owner), 32 KB plan, 150 KB combined report at UI, 8 OAuth starts/IP bucket/5 minutes, 30 writes/account/minute. The free provider caps aggregate demand; do not claim DDoS resistance, isolation at the database-per-tenant level or availability SLA.
+- The combined report is editable metadata, not certification. The Worker checks the exact stored plan, candidate, case IDs and recomputed review decision; source screenshot and native run hashes must be checked **locally** with the existing evidence bridge. No raw screenshots/logs, arbitrary URL tests, execution or model calls are performed in the cloud.
+
+## Billing and pilot validation
+
+Pilot entitlements are free and enforced by the API; no card data or invoice collection, no checkout, and no fake paid-subscription status. A future provider adapter requires a separately approved test-mode merchant account, KYC, prices/currency, signed and idempotent webhook testing, entitlement revocation, refunds and compliance. Do not connect live payments or promise paid service while these are absent. The pilot feedback form is opt-in, captures only score and categorical outcome, and supports removal. The workspace and account deletion controls require confirmation. No external testers or real customer ratings were fabricated.
+
+**Release decision:** Local tested deployment candidate, not production-ready SaaS. Actual OAuth/D1 service, cloud account free-tier status, provider security review, live recovery, uptime/alerting, and payment activation remain gated. User specifically chose package preparation only.

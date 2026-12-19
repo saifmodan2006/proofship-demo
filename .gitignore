@@ -6,3 +6,6 @@ dist/
 playwright-report/
 test-results/
 !public/brief.webm
+wrangler.local.json
+.dev.vars*
+.wrangler/

@@ -179,3 +179,7 @@ The recorder is single-document, limited to 11 supported actions with unique sim
 ### Reproduce the native integration test
 
 The ordinary test suite covers synthetic malformed, tampered, missing and mismatched evidence plus trusted recorder content-script events. To additionally run the actual pinned ShipWitness package against a disposable Git repository and loopback API (healthy and failing responses), install `shipwitness@0.2.0` in a separate directory, set `PROOFSHIP_SHIPWITNESS_CLI` to its absolute `dist/cli.js` path and run `npm test`. This test does not contact customer systems.
+
+## Hosted team pilot package (v2.2 preview)
+
+A separate, credential-free deployment candidate is under [cloud/](cloud/DEPLOYMENT.md). The invite-only Worker/D1 implementation provides GitHub login, multi-tenant workspace roles, encrypted plans and combined release metadata, project revisions, owner plan backup/restore, rate bounds, event retention and a consent-based feedback form. It never runs tests or stores raw screenshot evidence in the cloud. Use `npm run cloud:build` and `npm run cloud:test` for the local runtime and browser verification. The cloud app is **not deployed**, and GitHub Pages remains a synthetic static showcase. Billing is explicitly disabled. See the release gates and zero-cost deployment instructions before any real provisioning.
