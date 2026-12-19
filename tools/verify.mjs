@@ -1,4 +1,4 @@
-import { chromium } from "playwright";
+import { launchBrowser } from "./browser.mjs";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
@@ -10,11 +10,7 @@ const root = local ? ".local/run" : "dist";
 const hash = (data) => createHash("sha256").update(data).digest("hex");
 const read = async (path) => JSON.parse(await readFile(path, "utf8"));
 const targets = local ? ["local"] : ["brief", "studio"];
-const browser = await chromium.launch(
-  process.platform === "win32" || process.env.PROOFSHIP_CHROME === "1"
-    ? { channel: "chrome" }
-    : {},
-);
+const browser = await launchBrowser();
 try {
   for (const target of targets) {
     const prefix = target === "studio" ? "studio-" : "";

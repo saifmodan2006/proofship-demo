@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Profile settings</title>
+<style>body {max-width: 480px; margin: 32px auto; padding: 16px; font: 16px system-ui} button,input {font: inherit; margin-top: 8px}</style>
+<h1>Profile settings</h1>
+<label for="name">Display name</label>
+<input id="name" value="Demo user">
+<button id="save">Save</button>
+<p id="status" role="status">Not saved</p>
+<script>
+document.querySelector("#save").addEventListener("click", () => {
+  const name = document.querySelector("#name").value.trim();
+  document.querySelector("#status").textContent = "Saved: " + name;
+});
+</script>
+</html>

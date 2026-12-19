@@ -1,5 +1,5 @@
 import axe from "axe-core";
-import { chromium } from "playwright";
+import { launchBrowser } from "./browser.mjs";
 import { createServer } from "node:http";
 import { readFile, mkdir } from "node:fs/promises";
 import assert from "node:assert/strict";
@@ -48,11 +48,7 @@ const server = createServer(async (req, res) => {
   }
 });
 await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
-const browser = await chromium.launch(
-  process.platform === "win32" || process.env.PROOFSHIP_CHROME === "1"
-    ? { channel: "chrome" }
-    : {},
-);
+const browser = await launchBrowser();
 try {
   const errors = [];
   const page = await browser.newPage({

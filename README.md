@@ -48,3 +48,31 @@ Use npm ci, then npm run build, npm run verify, npm test and npm run smoke. Use 
 ## Trust boundaries
 
 Only synthetic and redacted data is suitable. IndexedDB is unencrypted and shared with other projects on this Pages origin. One brief and its local review history persist until replaced or deleted. Local media uses session object URLs. Browser exports are editable. Check the run ID, source commit and screenshot hashes for official evidence. Identical screenshots can have identical hashes across fresh runs. Encryption, user authentication, hosted execution and arbitrary site verification are outside this demo.
+
+## Verify a different prototype locally
+
+The custom-project runner is separate from the AI-generated demo checks. It compares **two trusted self-contained HTML fixtures** against a human-authored acceptance plan. It supports clicks, text entry, exact visible text and input values, visibility, enabled state, and viewport overflow assertions. It reports fixed, preserved, regressed, still-failing and inconclusive cases. New projects cannot inherit the published demo's results.
+
+Install the development dependencies and a Playwright-compatible Chromium browser. Run the included profile settings example:
+
+```sh
+npm run verify:project -- --example
+```
+
+It detects a missing display-name validation before the fix and preserves valid saves in both versions. To test your own trusted prototype, create `.local/project/` with exactly these input files:
+
+- `original.html`: the baseline, with styles and scripts embedded.
+- `patched.html`: the proposed fix, with styles and scripts embedded.
+- `plan.json`: a manually reviewed plan based on [the example](examples/offline-project/plan.json).
+
+Targets are plain HTML element IDs, without the `#` prefix. Every case must end in an assertion. Text and value comparisons are exact; visibility means visible according to Playwright (a missing target is not visible). Use `assertNoOverflow` without a target to compare the document width to the chosen viewport. Use meaningful assertions that verify the expected behavior, not just the presence of a button.
+
+Review the three files yourself before running:
+
+```sh
+npm run verify:project -- --local --confirm-reviewed
+```
+
+The runner writes a new `.local/project-runs/run-*/report.json` and screenshots with SHA-256 digests. It exits nonzero for regressions, remaining failures or inconclusive checks. Confirming a reviewed plan is an operator instruction, not authentication or a signature.
+
+This is **offline prototype verification**, not arbitrary website testing. No URLs, arbitrary selectors, generated scripts, shell commands, model output, backend calls or external resources are accepted as plan operations. The trusted fixture HTML itself can contain scripts, so do not use untrusted HTML, client data or credentials. Network routes and WebSockets are blocked; this is not an adversarial-code sandbox. Use a dedicated test environment. Runs are local only, not included in GitHub Pages, and do not update the demo's evidence. The custom runner requires no model session or API keys. To use a locally installed compatible browser, set `PROOFSHIP_BROWSER_EXECUTABLE` to its absolute executable path.
