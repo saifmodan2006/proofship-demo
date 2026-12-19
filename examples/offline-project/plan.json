@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "project": "Profile settings",
+  "viewport": { "width": 375, "height": 690 },
+  "cases": [
+    {
+      "id": "REQ-01",
+      "title": "Reject blank display name",
+      "steps": [
+        { "action": "fill", "target": "name", "value": "" },
+        { "action": "click", "target": "save" },
+        {
+          "action": "assertText",
+          "target": "status",
+          "expected": "Name required"
+        }
+      ]
+    },
+    {
+      "id": "REQ-02",
+      "title": "Save a valid name",
+      "steps": [
+        { "action": "fill", "target": "name", "value": "Demo user" },
+        { "action": "click", "target": "save" },
+        {
+          "action": "assertText",
+          "target": "status",
+          "expected": "Saved: Demo user"
+        },
+        { "action": "assertNoOverflow" }
+      ]
+    }
+  ]
+}

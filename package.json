@@ -3,14 +3,15 @@
   "version": "1.0.0",
   "description": "",
   "scripts": {
-    "test": "tsc && node --test tools/check.test.mjs && node benchmark/score.mjs",
+    "test": "tsc && node --test tools/check.test.mjs tools/project.test.mjs && node benchmark/score.mjs",
     "build": "node tools/build.mjs",
     "verify": "node tools/verify.mjs",
     "mcp": "node tools/mcp.mjs",
     "smoke": "node tools/smoke.mjs",
     "connect": "node tools/connect.mjs",
     "analyze": "node tools/analyze.mjs",
-    "verify:local": "node tools/verify.mjs --local"
+    "verify:local": "node tools/verify.mjs --local",
+    "verify:project": "node tools/project.mjs"
   },
   "keywords": [],
   "author": "",

@@ -11,3 +11,9 @@ Report concerns privately through the repository owner's GitHub contact channel.
 - The UI checks matching run IDs, commit, document digest and expected evidence paths. The viewer and MCP server check PNG hashes. Browser JSON reports are recorded manifests, not independently signed certificates. A compromised publisher can replace both files and hashes.
 - The optional analyzer runs locally using Codex's official app-server connection. Do not submit untrusted media or confidential sources. Use a dedicated trusted agent environment and only included plan usage. Do not expose the stdio server as a public execution endpoint.
 - Regression checks cover forged outcomes, unrecognized assertions, contradictory approvals, altered evidence paths, rejected JSON and report separation. This internal review is not a penetration test, an independent audit or a compliance certification.
+
+## Custom offline project verification
+
+The local custom runner accepts a strict, size-bounded plan with unique case IDs, simple element IDs, a bounded viewport and seven allowlisted action types. It consumes only three fixed input files; symlinked or oversized input files are rejected. A human must explicitly confirm the local plan; the CLI rejects this mode in CI. The bundled synthetic example may run in CI. Each case uses a fresh offline Playwright context with network requests aborted, WebSockets closed and service workers blocked. Uncaught page errors and unavailable screenshots prevent an overall pass.
+
+Only use trusted self-contained synthetic HTML: fixture scripts execute in Chromium, and the runner is not a sandbox for malicious input or a security certification. Local reports and screenshot hashes provide traceability, not signatures, privacy protection or client acceptance. Custom runs remain in the ignored `.local/` directory and are separate from the public demo manifest.
