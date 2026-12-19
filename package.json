@@ -1,9 +1,9 @@
 {
   "name": "proofship-demo",
-  "version": "2.0.0-beta.1",
+  "version": "2.1.0-beta.1",
   "description": "",
   "scripts": {
-    "test": "tsc && node --test tools/check.test.mjs tools/project.test.mjs tools/platform.test.mjs && node benchmark/score.mjs",
+    "test": "tsc && node --test tools/check.test.mjs tools/project.test.mjs tools/platform.test.mjs tools/integration.test.mjs && node benchmark/score.mjs",
     "build": "node tools/build.mjs",
     "verify": "node tools/verify.mjs",
     "mcp": "node tools/mcp.mjs",
@@ -15,7 +15,8 @@
     "verify:live": "node tools/live.mjs",
     "team": "node tools/team.mjs",
     "prepare:video": "node tools/video.mjs",
-    "report:pr": "node tools/report-pr.mjs"
+    "report:pr": "node tools/report-pr.mjs",
+    "combine:evidence": "node tools/combine.mjs"
   },
   "keywords": [],
   "author": "",

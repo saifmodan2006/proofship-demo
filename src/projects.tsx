@@ -1,9 +1,12 @@
 import { useEffect, useState } from "react";
+import { VisualEditor } from "./visual-editor";
+import { EngineeringEvidence } from "./integration";
+import { hasRecordingPlaceholder } from "./recorder";
 import {
   defaultProject,
   projectPlan,
   reportSchema,
-  type ProjectPlan,
+  checkPlan,
   type ProjectReport,
 } from "./project.ts";
 
@@ -44,48 +47,6 @@ async function digest(bytes: BufferSource) {
     new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
     (b) => b.toString(16).padStart(2, "0"),
   ).join("");
-}
-function checkPlan(report: ProjectReport, plan: ProjectPlan) {
-  if (
-    report.project !== plan.project ||
-    report.viewport.width !== plan.viewport.width ||
-    report.viewport.height !== plan.viewport.height ||
-    report.comparisons.length !== plan.cases.length
-  )
-    throw Error("Report does not match the current plan.");
-  for (const result of report.results) {
-    const c = plan.cases.find((c) => c.id === result.id);
-    if (!c || c.title !== result.title)
-      throw Error("Unexpected case in report.");
-    const assertions = c.steps.flatMap((s, i) =>
-      s.action.startsWith("assert")
-        ? [
-            {
-              step: i + 1,
-              action: s.action,
-              target: "target" in s ? s.target : undefined,
-              expected: "expected" in s ? s.expected : true,
-            },
-          ]
-        : [],
-    );
-    if (
-      result.status === "pass" &&
-      result.observations.length !== assertions.length
-    )
-      throw Error("Passing case is missing an assertion.");
-    for (const [i, o] of result.observations.entries()) {
-      const a = assertions[i];
-      if (
-        !a ||
-        a.step !== o.step ||
-        a.action !== o.action ||
-        a.target !== o.target ||
-        a.expected !== o.expected
-      )
-        throw Error("Report observations differ from the reviewed plan.");
-    }
-  }
 }
 export function Projects() {
   const [entries, setEntries] = useState<Entry[]>(restore);
@@ -269,16 +230,26 @@ export function Projects() {
                 Delete project
               </button>
             </div>
-            <label>
-              Acceptance plan JSON{" "}
-              <textarea
-                rows={12}
-                maxLength={100000}
-                value={entry.plan}
-                disabled={working}
-                onChange={(e) => update(e.target.value)}
+            {validated && (
+              <VisualEditor
+                key={entry.id}
+                source={entry.plan}
+                onApply={update}
               />
-            </label>
+            )}
+            <details open={!validated}>
+              <summary>Advanced JSON editor</summary>
+              <label>
+                Acceptance plan JSON{" "}
+                <textarea
+                  rows={12}
+                  maxLength={100000}
+                  value={entry.plan}
+                  disabled={working}
+                  onChange={(e) => update(e.target.value)}
+                />
+              </label>
+            </details>
             <div className="actions">
               <label>
                 Import plan{" "}
@@ -319,7 +290,7 @@ export function Projects() {
                 </label>
                 <button
                   className="primary"
-                  disabled={!reviewed}
+                  disabled={!reviewed || hasRecordingPlaceholder(validated)}
                   onClick={() => saveFile("plan.json", entry.plan)}
                 >
                   Export reviewed plan
@@ -447,6 +418,13 @@ export function Projects() {
             </>
           )}
         </div>
+      )}
+      {entry && validated && (
+        <EngineeringEvidence
+          key={entry.id + "-" + entry.plan}
+          plan={validated}
+          planText={entry.plan}
+        />
       )}
       {error && (
         <p className="error" role="alert">

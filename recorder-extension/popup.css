@@ -1,0 +1,41 @@
+body {
+  width: 330px;
+  margin: 0;
+  background: #f4f6fa;
+  color: #192536;
+  font: 14px system-ui;
+}
+main {
+  padding: 16px;
+}
+h1 {
+  font-size: 20px;
+  margin: 0;
+}
+p {
+  line-height: 1.45;
+}
+label {
+  display: block;
+  margin: 12px 0;
+}
+.actions {
+  display: flex;
+  gap: 8px;
+}
+button {
+  padding: 8px 12px;
+  border: 1px solid #1d4ed8;
+  border-radius: 6px;
+  color: #fff;
+  background: #1d4ed8;
+  font-weight: 600;
+}
+button:disabled {
+  opacity: 0.5;
+}
+ol {
+  max-height: 170px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}

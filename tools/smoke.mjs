@@ -1,4 +1,6 @@
 import axe from "axe-core";
+import { createHash, randomUUID } from "node:crypto";
+import { reviewDecision } from "../src/release.ts";
 import { launchBrowser } from "./browser.mjs";
 import { runProject } from "./project.mjs";
 import { join } from "node:path";
@@ -10,7 +12,9 @@ const server = createServer(async (req, res) => {
   try {
     const file = req.url === "/" ? "index.html" : req.url.slice(1);
     if (
-      !/^(proof\/)?[\w.-]+\.(png|html|js|css|mp4|webm|vtt|svg|json)$/.test(file)
+      !/^(proof\/)?[\w.-]+\.(png|html|js|css|mp4|webm|vtt|svg|json|zip)$/.test(
+        file,
+      )
     )
       throw Error();
     const data = await readFile("dist/" + file);
@@ -24,6 +28,7 @@ const server = createServer(async (req, res) => {
       vtt: "text/vtt",
       json: "application/json",
       svg: "image/svg+xml",
+      zip: "application/zip",
     }[file.split(".").pop()];
     const range = req.headers.range?.match(/^bytes=(\d+)-/);
     if (range) {
@@ -322,6 +327,56 @@ try {
   await click("Projects");
   await click("New project");
   await page
+    .getByLabel("Project name", { exact: true })
+    .fill("Visual builder verification");
+  await click("Add test case");
+  await page.getByLabel("Case 2 title").fill("Added acceptance test");
+  await click("Apply visual changes");
+  await page.getByText("2 valid test case(s)", { exact: false }).waitFor();
+  await page.setViewportSize({ width: 375, height: 900 });
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+    "Visual editor mobile",
+  );
+  await audit("Visual editor mobile");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const [recorderZip] = await Promise.all([
+    page.waitForEvent("download"),
+    page
+      .getByRole("link", {
+        name: "Download Chrome recorder (unpacked extension)",
+      })
+      .click(),
+  ]);
+  assert.equal(
+    (await readFile(await recorderZip.path())).subarray(0, 4).toString("hex"),
+    "504b0304",
+  );
+  await page.getByLabel("Import recorded journey").setInputFiles({
+    name: "recording.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      JSON.stringify({
+        version: 1,
+        source: "proofship-recorder",
+        truncated: false,
+        events: [
+          { action: "input", target: "name" },
+          { action: "click", target: "save" },
+        ],
+      }),
+    ),
+  });
+  await page
+    .getByText("Journey imported as a draft", { exact: false })
+    .waitFor();
+  await click("Apply visual changes");
+  await page
+    .getByText("Replace every recording outcome placeholder", { exact: false })
+    .waitFor();
+  await page
     .getByLabel("Import plan")
     .setInputFiles("examples/offline-project/plan.json");
   await page.getByText("2 valid test case(s)", { exact: false }).waitFor();
@@ -339,6 +394,53 @@ try {
     .getByText("Screenshot integrity verified", { exact: false })
     .waitFor();
   assert.equal(await page.locator(".projectProofs img").count(), 4);
+  const reviewedCommit = "a".repeat(40);
+  const combined = {
+    version: 1,
+    source: "proofship-shipwitness-combined",
+    createdAt: new Date().toISOString(),
+    review: { candidateCommit: reviewedCommit, requiredChecks: ["api"] },
+    proofship: {
+      candidateCommit: null,
+      planSHA256: custom.report.planSHA256,
+      reportSHA256: createHash("sha256")
+        .update(await readFile(join(custom.output, "report.json")))
+        .digest("hex"),
+      comparisons: custom.report.comparisons.map(({ id, status }) => ({
+        id,
+        status,
+      })),
+      passed: true,
+      verifiedScreenshots: 4,
+    },
+    shipwitness: {
+      runSHA256: "b".repeat(64),
+      verifiedScreenshots: 0,
+      summary: {
+        id: randomUUID(),
+        schema: 2,
+        version: "0.2.0",
+        commit: reviewedCommit,
+        configHash: "c".repeat(64),
+        planHash: "d".repeat(64),
+        policy: { passed: true, unmet: [] },
+        results: [{ id: "api", status: "passed", durationMs: 10 }],
+      },
+    },
+  };
+  await page
+    .getByLabel("Import combined release report")
+    .setInputFiles({
+      name: "combined.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(
+        JSON.stringify({ ...combined, decision: reviewDecision(combined) }),
+      ),
+    });
+  await page
+    .getByText("Candidate revision mismatch or missing", { exact: true })
+    .waitFor();
+  await audit("Combined report");
   await audit("Custom project report");
   await snap("projects");
   await page.reload();

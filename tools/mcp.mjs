@@ -5,7 +5,8 @@ import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { projectPlan, defaultProject } from "../src/project.ts";
 import { brief, checks, suggest, plan, origin } from "../src/contract.ts";
-const server = new McpServer({ name: "proofship", version: "1.0.0" });
+import { combinedReport, releaseReview } from "../src/release.ts";
+const server = new McpServer({ name: "proofship", version: "2.1.0-beta.1" });
 const txt = (data) => ({ type: "text", text: JSON.stringify(data, null, 2) });
 const sample = brief.parse(
   JSON.parse(
@@ -144,6 +145,32 @@ add(
   { document: projectPlan },
   async ({ document }) => [
     txt({ document, requiresHumanReview: true, executed: false }),
+  ],
+);
+add(
+  "get_combined_review_schema",
+  "Get the local combined release report schema and review policy. No execution or evidence attestation.",
+  {},
+  async () => [
+    txt({
+      reportSchema: z.toJSONSchema(combinedReport),
+      reviewSchema: z.toJSONSchema(releaseReview),
+      requiresHumanReview: true,
+    }),
+  ],
+);
+add(
+  "review_combined_report",
+  "Validate imported ProofShip and ShipWitness combined metadata. This does not rehash source files, authenticate revisions or approve deployment.",
+  { document: combinedReport },
+  async ({ document }) => [
+    txt({
+      decision: document.decision,
+      candidateCommit: document.review.candidateCommit,
+      requiresHumanReview: true,
+      evidenceRehashed: false,
+      approved: false,
+    }),
   ],
 );
 await server.connect(new StdioServerTransport());

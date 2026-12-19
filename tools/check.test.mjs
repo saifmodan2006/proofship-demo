@@ -47,7 +47,9 @@ test("MCP round trip with evidence and manual fallback", async () => {
       assert.ok(!r.isError, r.content[0].text);
       return JSON.parse(r.content[0].text);
     };
-    assert.equal((await c.listTools()).tools.length, 6);
+    assert.equal((await c.listTools()).tools.length, 8);
+    const bridge = await call("get_combined_review_schema");
+    assert.equal(bridge.requiresHumanReview, true);
     const schema = await call("get_project_plan_schema");
     const generic = await call("validate_project_plan", {
       document: schema.example,

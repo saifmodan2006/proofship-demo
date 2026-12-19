@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "ProofShip AI · Journey Recorder",
+  "description": "Record control IDs from a reviewed staging page into a local acceptance-test draft.",
+  "version": "1.0.0",
+  "permissions": ["activeTab", "scripting"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "ProofShip journey recorder"
+  }
+}

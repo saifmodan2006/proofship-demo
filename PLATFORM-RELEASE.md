@@ -8,6 +8,8 @@ The goal is affordable, evidence-backed software acceptance testing for develope
 | Offline HTML comparison | Local CLI | Trusted, self-contained fixtures |
 | Authorized staging comparison | Local CLI | Same-origin GET/HEAD only; no credentials, redirects, or arbitrary commands |
 | AI plan drafting | Local MCP | Human review required; no execution |
+| Visual test builder and local Chrome recorder | Public Pages / unpacked MV3 | Review blank input values and outcome; single document, no broad host permissions |
+| ShipWitness engineering evidence | Local bridge + public metadata UI | Native v0.2.0, source digests, explicit revision and reviewer policy; no signed attestation |
 | Recording preparation | Local FFmpeg + optional signed-in Codex | Review cue candidates; plan capacity required |
 | GitHub summary | Local CLI + synthetic CI | Review before posting; no client details by default |
 | Accounts and project access | Loopback-only SQLite team service | Local accounts, hashed passwords, invitations, owner/editor/viewer roles |

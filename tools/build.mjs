@@ -1,3 +1,4 @@
+import { packRecorder } from "./pack-recorder.mjs";
 import { build } from "esbuild";
 import { cp, mkdir } from "node:fs/promises";
 await mkdir("dist", { recursive: true });
@@ -28,3 +29,5 @@ await build({
   target: "es2022",
   logLevel: "info",
 });
+
+await packRecorder();

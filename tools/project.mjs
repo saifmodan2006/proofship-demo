@@ -1,3 +1,4 @@
+import { hasRecordingPlaceholder } from "../src/recorder.ts";
 import { projectPlan, compareCases } from "../src/project.ts";
 export { projectPlan };
 import { createHash } from "node:crypto";
@@ -189,6 +190,10 @@ export async function runComparison({
   live = false,
 }) {
   plan = projectPlan.parse(plan);
+  if (hasRecordingPlaceholder(plan))
+    throw Error(
+      "Replace the recording outcome placeholder and review the plan before executing.",
+    );
   await directory(outputRoot, true);
   const output = await mkdtemp(join(resolve(outputRoot), "run-"));
   await mkdir(join(output, "screenshots"));
@@ -219,6 +224,9 @@ export async function runComparison({
       version: 1,
       source: live ? "local-live-project" : "local-custom-project",
       project: plan.project,
+      ...(plan.candidateCommit
+        ? { candidateCommit: plan.candidateCommit }
+        : {}),
       at: new Date().toISOString(),
       browser: browser.version(),
       viewport: plan.viewport,
