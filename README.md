@@ -130,3 +130,52 @@ The SQLite database is private to the local operating-system account, at `.local
 ### Deployment and monetization boundaries
 
 GitHub Pages hosts the public synthetic demo and local project designer. No backend, paid inference endpoint, billing processor, recurring plan or new infrastructure is enabled. The local team service and browser runner are free to run on the operator's machine. A commercial hosted edition requires verified infrastructure terms, secure tenant isolation, TLS, encrypted backups with recovery tests, operational monitoring, account recovery, abuse controls and a separately authorized payment integration. See [release boundaries](PLATFORM-RELEASE.md).
+
+## Combine ShipWitness and ProofShip evidence
+
+The v2.1 beta integrates the independently maintained [ShipWitness CLI](https://github.com/saifmodan2006/ShipWitness) v0.2.0 (MIT) with ProofShip browser acceptance comparisons. No paid API or hosted service is required.
+
+1. In **Projects**, create or edit a plan with the visual test builder. Enter the full 40-character candidate Git commit you have independently reviewed. Apply changes and export the exact plan bytes; use synthetic test values. Review and execute the acceptance plan against the original and candidate fixtures using the existing runner.
+2. In the trusted candidate repository, install or invoke the pinned v0.2.0 ShipWitness package. Preview its plan. For a repository with reviewed build and test scripts and a configured authorized read-only API check, run:
+
+   ```sh
+   npx --yes shipwitness@0.2.0 verify --plan --only build,test,api --allow-network
+   npx --yes shipwitness@0.2.0 verify --approve --only build,test,api --allow-network
+   ```
+
+   Only approve known scripts in a dedicated test environment; omit the network flag when no network checks are needed. Configure the API check using ShipWitness's own documented API schema, and choose check IDs that match your release requirements. A stale, skipped or failed mandatory result must not be treated as a pass.
+3. In the ProofShip repository, create the following local input directory (copy only reviewed runs):
+
+   ```text
+   .local/combined/
+     plan.json                 # exact exported acceptance plan
+     review.json               # reviewed candidate and mandatory engineering check IDs
+     proofship/
+       report.json
+       screenshots/            # all original and candidate PNGs
+     shipwitness/
+       run.json
+       run.sha256
+       [any evidence PNGs]      # from .shipwitness/<run ID>/
+   ```
+
+   Example review.json (replace the example revision with the actual reviewed SHA):
+
+   ```json
+   {"candidateCommit":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","requiredChecks":["build","test","api"]}
+   ```
+
+4. Run `npm run combine:evidence -- --confirm-reviewed-evidence`. The bridge validates the exact plan digest, report assertions and both source run manifests; rehashes screenshots; and excludes raw logs, URLs, commands, project names and observations. Any failed acceptance comparison, failed engineering policy, missing required check or commit mismatch blocks review. A malformed or tampered input is rejected.
+5. In Projects, import the resulting `combined-*.json` under **ShipWitness + ProofShip**. The UI checks it against the exact project plan and recomputes the decision. The two additional read-only MCP tools `get_combined_review_schema` and `review_combined_report` support agent review without running any commands.
+
+**Review-ready is not release approval.** The operator-declared candidate SHA in ProofShip is not cryptographic proof that a fixture or deployed site came from that commit. Digests establish consistency, not authenticity or an independent signature. Review the actual checkout, candidate build, staging target, source runs and required policy before shipping. The combined JSON remains editable; the browser and MCP validate metadata, not the original screenshot bytes.
+
+### Record a browser journey
+
+Download the recorder ZIP from the visual builder, extract it, and open Chrome's Extensions page (`chrome://extensions`). Enable Developer mode and Load unpacked using the extracted folder containing manifest.json. It is not a Chrome Web Store installation. Open an authorized synthetic/staging HTTP(S) page and explicitly confirm recording in the extension popup. Start, perform interactions, reopen the popup, stop and export the JSON. Import it into the visual builder; input values are blank drafts and the outcome placeholder must be replaced with a real assertion before applying. Review all actions and expected outcomes.
+
+The recorder is single-document, limited to 11 supported actions with unique simple element IDs. Navigation discards the in-memory recording. It does not capture input values, passwords, page text, screenshots, URLs, or background browsing; there is no network, persistent storage, broad host permission, or automatic execution. Unsupported controls and truncated journeys need operator revision. Keep all recordings synthetic and review element IDs before sharing.
+
+### Reproduce the native integration test
+
+The ordinary test suite covers synthetic malformed, tampered, missing and mismatched evidence plus trusted recorder content-script events. To additionally run the actual pinned ShipWitness package against a disposable Git repository and loopback API (healthy and failing responses), install `shipwitness@0.2.0` in a separate directory, set `PROOFSHIP_SHIPWITNESS_CLI` to its absolute `dist/cli.js` path and run `npm test`. This test does not contact customer systems.

@@ -1,6 +1,7 @@
 import * as z from "zod";
 const id = z.string().regex(/^[A-Za-z][A-Za-z0-9_-]{0,63}$/);
 const value = z.string().max(1000);
+export const revisionSHA = z.string().regex(/^[a-f0-9]{40}$/);
 export const step = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("click"), target: id }),
   z.strictObject({ action: z.literal("fill"), target: id, value }),
@@ -40,6 +41,7 @@ export const projectPlan = z
   .strictObject({
     version: z.literal(1),
     project: z.string().trim().min(1).max(80),
+    candidateCommit: revisionSHA.optional(),
     viewport: z.strictObject({
       width: z.number().int().min(320).max(1920),
       height: z.number().int().min(400).max(1080),
@@ -130,6 +132,7 @@ export const reportSchema = z
     version: z.literal(1),
     source: z.enum(["local-custom-project", "local-live-project"]),
     project: z.string().min(1).max(80),
+    candidateCommit: revisionSHA.optional(),
     at: z.iso.datetime(),
     browser: z.string().min(1).max(100),
     viewport: projectPlan.shape.viewport,
@@ -223,3 +226,47 @@ export const defaultProject: ProjectPlan = {
     },
   ],
 };
+
+export function checkPlan(report: ProjectReport, plan: ProjectPlan) {
+  if (
+    report.project !== plan.project ||
+    report.candidateCommit !== plan.candidateCommit ||
+    report.viewport.width !== plan.viewport.width ||
+    report.viewport.height !== plan.viewport.height ||
+    report.comparisons.length !== plan.cases.length
+  )
+    throw Error("Report does not match the current plan.");
+  for (const result of report.results) {
+    const c = plan.cases.find((c) => c.id === result.id);
+    if (!c || c.title !== result.title)
+      throw Error("Unexpected case in report.");
+    const assertions = c.steps.flatMap((s, i) =>
+      s.action.startsWith("assert")
+        ? [
+            {
+              step: i + 1,
+              action: s.action,
+              target: "target" in s ? s.target : undefined,
+              expected: "expected" in s ? s.expected : true,
+            },
+          ]
+        : [],
+    );
+    if (
+      result.status === "pass" &&
+      result.observations.length !== assertions.length
+    )
+      throw Error("Passing case is missing an assertion.");
+    for (const [i, o] of result.observations.entries()) {
+      const a = assertions[i];
+      if (
+        !a ||
+        a.step !== o.step ||
+        a.action !== o.action ||
+        a.target !== o.target ||
+        a.expected !== o.expected
+      )
+        throw Error("Report observations differ from the reviewed plan.");
+    }
+  }
+}
