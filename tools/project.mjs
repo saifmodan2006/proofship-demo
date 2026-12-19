@@ -1,65 +1,20 @@
-import * as z from "zod";
+import { projectPlan, compareCases } from "../src/project.ts";
+export { projectPlan };
 import { createHash } from "node:crypto";
-import { lstat, readFile, mkdir, mkdtemp, writeFile } from "node:fs/promises";
+import {
+  lstat,
+  readFile,
+  mkdir,
+  mkdtemp,
+  writeFile,
+  appendFile,
+} from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { launchBrowser } from "./browser.mjs";
 
 const hash = (data) => createHash("sha256").update(data).digest("hex");
-const id = z.string().regex(/^[A-Za-z][A-Za-z0-9_-]{0,63}$/);
-const value = z.string().max(1000);
-const step = z.discriminatedUnion("action", [
-  z.strictObject({ action: z.literal("click"), target: id }),
-  z.strictObject({ action: z.literal("fill"), target: id, value }),
-  z.strictObject({
-    action: z.literal("assertText"),
-    target: id,
-    expected: value,
-  }),
-  z.strictObject({
-    action: z.literal("assertValue"),
-    target: id,
-    expected: value,
-  }),
-  z.strictObject({
-    action: z.literal("assertVisible"),
-    target: id,
-    expected: z.boolean(),
-  }),
-  z.strictObject({
-    action: z.literal("assertEnabled"),
-    target: id,
-    expected: z.boolean(),
-  }),
-  z.strictObject({ action: z.literal("assertNoOverflow") }),
-]);
-const testCase = z
-  .strictObject({
-    id,
-    title: z.string().trim().min(1).max(120),
-    steps: z.array(step).min(1).max(12),
-  })
-  .refine(
-    (c) => c.steps.at(-1).action.startsWith("assert"),
-    "End every case with an assertion",
-  );
-export const projectPlan = z
-  .strictObject({
-    version: z.literal(1),
-    project: z.string().trim().min(1).max(80),
-    viewport: z.strictObject({
-      width: z.number().int().min(320).max(1920),
-      height: z.number().int().min(400).max(1080),
-    }),
-    cases: z.array(testCase).min(1).max(20),
-  })
-  .refine(
-    (p) =>
-      new Set(p.cases.map((c) => c.id.toLowerCase())).size === p.cases.length,
-    "Duplicate case ID",
-  );
-
-async function regularFile(path, limit) {
+export async function regularFile(path, limit) {
   const info = await lstat(path);
   if (!info.isFile() || info.size > limit)
     throw Error("Expected a small regular file: " + path);
@@ -68,7 +23,7 @@ async function regularFile(path, limit) {
   return data;
 }
 
-async function directory(path, create = false) {
+export async function directory(path, create = false) {
   if (create) await mkdir(path, { recursive: true });
   if (!(await lstat(path)).isDirectory())
     throw Error("Expected a real directory: " + path);
@@ -98,15 +53,41 @@ async function observe(page, s) {
   return (await locator.isVisible()) ? locator.innerText() : null;
 }
 
-async function verifyCase(browser, html, viewport, c, build, output) {
+async function verifyCase(
+  browser,
+  input,
+  viewport,
+  c,
+  build,
+  output,
+  live = false,
+) {
   const ctx = await browser.newContext({
     viewport,
-    offline: true,
+    offline: !live,
     serviceWorkers: "block",
     acceptDownloads: false,
   });
   try {
-    await ctx.route("**/*", (route) => route.abort());
+    await ctx.route("**/*", async (route) => {
+      if (!live) return route.abort();
+      const req = route.request();
+      try {
+        if (
+          new URL(req.url()).origin === new URL(input).origin &&
+          ["GET", "HEAD"].includes(req.method())
+        ) {
+          const response = await route.fetch({
+            maxRedirects: 0,
+            timeout: 5000,
+          });
+          if (response.status() >= 300 && response.status() < 400)
+            return route.abort();
+          return route.fulfill({ response });
+        }
+      } catch {}
+      return route.abort();
+    });
     await ctx.routeWebSocket("**/*", (ws) => ws.close());
     const page = await ctx.newPage();
     page.setDefaultTimeout(2000);
@@ -120,9 +101,20 @@ async function verifyCase(browser, html, viewport, c, build, output) {
       screenshot = null;
     const start = performance.now();
     try {
-      await page.setContent(html.toString("utf8"), {
-        waitUntil: "domcontentloaded",
-      });
+      if (live) {
+        const response = await page.goto(input, {
+          waitUntil: "domcontentloaded",
+        });
+        if (
+          !response?.ok() ||
+          new URL(page.url()).origin !== new URL(input).origin
+        )
+          throw Error("Target returned an error or left its reviewed origin");
+      } else {
+        await page.setContent(input.toString("utf8"), {
+          waitUntil: "domcontentloaded",
+        });
+      }
       for (const [index, s] of c.steps.entries()) {
         if (s.action === "click") await page.locator("#" + s.target).click();
         else if (s.action === "fill")
@@ -146,6 +138,8 @@ async function verifyCase(browser, html, viewport, c, build, output) {
             actual: typeof actual === "string" ? actual.slice(0, 2000) : actual,
             passed,
           });
+          if (live && new URL(page.url()).origin !== new URL(input).origin)
+            throw Error("Navigation left reviewed origin");
           if (!passed) {
             status = "fail";
             break;
@@ -187,53 +181,56 @@ async function verifyCase(browser, html, viewport, c, build, output) {
   }
 }
 
-export async function runProject({ folder, outputRoot }) {
-  const { plan, planSHA256, fixtures } = await loadProject(folder);
+export async function runComparison({
+  plan,
+  planSHA256,
+  inputs,
+  outputRoot,
+  live = false,
+}) {
+  plan = projectPlan.parse(plan);
   await directory(outputRoot, true);
   const output = await mkdtemp(join(resolve(outputRoot), "run-"));
   await mkdir(join(output, "screenshots"));
   const browser = await launchBrowser();
   try {
     const results = [];
-    for (const [build, html] of Object.entries(fixtures))
+    for (const build of ["original", "patched"])
       for (const c of plan.cases)
         results.push(
-          await verifyCase(browser, html, plan.viewport, c, build, output),
+          await verifyCase(
+            browser,
+            inputs[build],
+            plan.viewport,
+            c,
+            build,
+            output,
+            live,
+          ),
         );
-    const comparisons = plan.cases.map((c) => {
-      const original = results.find(
-        (r) => r.id === c.id && r.build === "original",
-      ).status;
-      const patched = results.find(
-        (r) => r.id === c.id && r.build === "patched",
-      ).status;
-      const status =
-        original === "error" || patched === "error"
-          ? "inconclusive"
-          : original === "pass" && patched === "pass"
-            ? "preserved"
-            : original === "fail" && patched === "pass"
-              ? "fixed"
-              : original === "pass"
-                ? "regression"
-                : "still-failing";
-      return { id: c.id, original, patched, status };
-    });
+    const comparisons = compareCases(
+      results,
+      plan.cases.map((c) => c.id),
+    );
     const passed = comparisons.every((c) =>
       ["fixed", "preserved"].includes(c.status),
     );
     const report = {
       version: 1,
-      source: "local-custom-project",
+      source: live ? "local-live-project" : "local-custom-project",
       project: plan.project,
       at: new Date().toISOString(),
       browser: browser.version(),
       viewport: plan.viewport,
       planSHA256,
-      fixtureSHA256: {
-        original: hash(fixtures.original),
-        patched: hash(fixtures.patched),
-      },
+      ...(live
+        ? { targets: inputs }
+        : {
+            fixtureSHA256: {
+              original: hash(inputs.original),
+              patched: hash(inputs.patched),
+            },
+          }),
       passed,
       comparisons,
       results,
@@ -247,6 +244,11 @@ export async function runProject({ folder, outputRoot }) {
   } finally {
     await browser.close();
   }
+}
+
+export async function runProject({ folder, outputRoot }) {
+  const { plan, planSHA256, fixtures } = await loadProject(folder);
+  return runComparison({ plan, planSHA256, inputs: fixtures, outputRoot });
 }
 
 async function main() {
@@ -267,6 +269,13 @@ async function main() {
   for (const c of report.comparisons)
     console.log(c.id, c.original, "->", c.patched, c.status);
   console.log("Local report:", join(output, "report.json"));
+  if (example && process.env.CI && process.env.GITHUB_STEP_SUMMARY) {
+    const { readVerifiedSummary } = await import("./report-pr.mjs");
+    await appendFile(
+      process.env.GITHUB_STEP_SUMMARY,
+      await readVerifiedSummary(output),
+    );
+  }
   if (!report.passed) process.exitCode = 1;
 }
 

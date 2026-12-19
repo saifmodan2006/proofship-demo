@@ -1,3 +1,4 @@
+import { Projects } from "./projects";
 import { Boundary, Feedback } from "./boundary";
 import { Introduction, Process, Lab, ReportDetails } from "./launch";
 import { packet, compile, record } from "./approval.ts";
@@ -226,7 +227,13 @@ function App({
             ProofShip <span>AI</span>
           </button>
           <nav>
-            {["Timeline", "AI analysis", "Report", "Agent tools"].map((t) => (
+            {[
+              "Timeline",
+              "AI analysis",
+              "Report",
+              "Projects",
+              "Agent tools",
+            ].map((t) => (
               <button
                 key={t}
                 aria-pressed={!intro && pane === t}
@@ -295,7 +302,9 @@ function App({
                     ? "Delivery report"
                     : pane === "AI analysis"
                       ? "Astra analysis"
-                      : "Agent tools"}
+                      : pane === "Projects"
+                        ? "Project workspace"
+                        : "Agent tools"}
             </h1>
           </div>
           <div className="actions">
@@ -318,7 +327,9 @@ function App({
             {error}
           </p>
         )}
-        {pane === "AI analysis" ? (
+        {pane === "Projects" ? (
+          <Projects />
+        ) : pane === "AI analysis" ? (
           <Lab
             receipts={receipts}
             load={(b) => {

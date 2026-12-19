@@ -1,0 +1,23 @@
+# Platform edition release boundaries
+
+The goal is affordable, evidence-backed software acceptance testing for developers and agencies, without requiring paid model APIs or a hosted browser runner.
+
+| Capability | Distribution | Boundary |
+|---|---|---|
+| Multi-project planning and report inspection | Public Pages | Synthetic/redacted data only; local browser drafts |
+| Offline HTML comparison | Local CLI | Trusted, self-contained fixtures |
+| Authorized staging comparison | Local CLI | Same-origin GET/HEAD only; no credentials, redirects, or arbitrary commands |
+| AI plan drafting | Local MCP | Human review required; no execution |
+| Recording preparation | Local FFmpeg + optional signed-in Codex | Review cue candidates; plan capacity required |
+| GitHub summary | Local CLI + synthetic CI | Review before posting; no client details by default |
+| Accounts and project access | Loopback-only SQLite team service | Local accounts, hashed passwords, invitations, owner/editor/viewer roles |
+| Payments and commercial SaaS | Not activated | Requires separately authorized provider/account and verified commercial hosting |
+
+## Verification gates
+- Build, strict TypeScript, synthetic browser comparisons, model benchmark replay, smoke and accessibility checks.
+- Offline and staging test isolation: blocked network requests, redirects, POSTs and external origins, screenshot integrity and regressions.
+- Local team access controls: one-time setup, invite redemption, session revocation, CSRF/origin check, membership, role changes and UI.
+- No real client content, billing details or credentials in CI or GitHub Pages.
+
+## Hosted SaaS release gates not yet met
+This release is a local-first working developer platform with a public demo, not a generally available commercial, internet-accessible team SaaS. The next release gate requires an explicitly chosen, budget-capped commercial host; a TLS and tenant-isolation architecture; independently reviewed authorization, rate limiting and backup/recovery; incident response and availability objectives; privacy and retention policies; and optional, separately authorized billing. Cost and service terms must be established before enabling a metered provider. Payments are deliberately not simulated as real subscriptions.

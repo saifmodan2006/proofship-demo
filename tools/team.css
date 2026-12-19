@@ -1,0 +1,68 @@
+:root {
+  font-family: system-ui;
+  color: #17202c;
+  background: #f4f6f9;
+}
+main {
+  max-width: 900px;
+  margin: 32px auto;
+  padding: 0 16px;
+}
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+h1,
+h2,
+h3 {
+  margin: 0.5em 0;
+}
+section {
+  background: white;
+  border: 1px solid #dce2e8;
+  padding: 20px;
+  border-radius: 12px;
+  margin: 16px 0;
+}
+label {
+  display: block;
+  margin: 12px 0;
+}
+input,
+textarea,
+select {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px;
+  margin: 4px 0;
+  border: 1px solid #a7b3c3;
+  border-radius: 5px;
+  color: #17202c;
+  background: #fff;
+}
+button {
+  border: 0;
+  background: #153f76;
+  color: white;
+  padding: 10px 14px;
+  border-radius: 6px;
+  margin: 4px;
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+textarea {
+  font-family: monospace;
+}
+#message,
+#inviteOutput {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+small {
+  color: #47566b;
+}

@@ -736,3 +736,50 @@ button.brand {
     display: none;
   }
 }
+
+.projectDesk {
+  display: grid;
+  gap: 1rem;
+}
+.projectDesk textarea {
+  width: 100%;
+  font:
+    0.86rem ui-monospace,
+    monospace;
+  line-height: 1.5;
+}
+.projectDesk input[type="checkbox"] {
+  width: auto;
+  margin-right: 0.5rem;
+}
+.projectDesk label {
+  display: block;
+  margin: 0.75rem 0;
+  overflow-wrap: anywhere;
+}
+.projectCase {
+  border-top: 1px solid var(--line, #ddd);
+  padding: 1rem 0;
+}
+.projectProofs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.projectProofs img {
+  width: 100%;
+  max-height: 360px;
+  object-fit: contain;
+  display: block;
+}
+.projectProofs li {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .projectProofs {
+    grid-template-columns: 1fr;
+  }
+  .projectDesk .between {
+    flex-wrap: wrap;
+  }
+}
